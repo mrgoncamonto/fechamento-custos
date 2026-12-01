@@ -130,7 +130,7 @@ table.acp th{background:var(--acph);color:var(--text);font-weight:700;font-size:
 table.acp td{padding:3px 8px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 table.acp td.c0,table.acp td.c1{text-align:left}
 table.acp .c0{min-width:96px}table.acp .c1{min-width:260px;max-width:340px;overflow:hidden;text-overflow:ellipsis}
-.radar-wrap{overflow-x:auto;border:1px solid var(--rule)}
+.radar-wrap{max-height:72vh;overflow:auto;border:1px solid var(--rule)}
 .radar-wrap thead th{position:sticky;top:0;z-index:2}.radar-wrap thead tr:nth-child(2) th{top:26px}
 .radar-wrap td.c0,.radar-wrap th.c0{position:sticky;left:0;z-index:1;background:inherit}
 .radar-wrap td.c1,.radar-wrap th.c1{position:sticky;left:96px;z-index:1;background:inherit}
@@ -196,7 +196,7 @@ table.rubt td{padding:4px 6px;border-bottom:1px solid var(--grid);vertical-align
 table.rubt tr.mae td{font-weight:700;background:var(--acpf)}table.rubt tr.mae.l1 td{background:var(--acpm);color:var(--acpt)}table.rubt tr.mae.l2 td{background:var(--acp1);color:var(--acpt)}table.rubt tr.mae.l3 td{background:var(--acph);color:var(--text)}
 table.rubt tr.fil td.rl{cursor:pointer;padding-left:18px}table.rubt tr.fil td.rl:hover{text-decoration:underline}table.rubt tr.fil.open td{background:var(--grid)}
 table.rubt tr.det>td{padding:8px 10px 12px 26px;background:var(--bg)}table.rubt td.muted{text-align:left;font-size:11px;white-space:normal;min-width:180px;max-width:280px}table.rubt td.rl{white-space:normal;min-width:200px}
-.memo{}details summary{cursor:pointer;font-size:12px;color:var(--text2);margin:6px 0}
+.memo{max-height:320px;overflow:auto}details summary{cursor:pointer;font-size:12px;color:var(--text2);margin:6px 0}
 dialog#dlgItem{border:1px solid var(--rule);border-radius:8px;padding:0;background:var(--panel);color:var(--text);width:min(880px,96vw);max-height:92vh}
 dialog#dlgItem::backdrop{background:rgba(0,0,0,.35)}
 .dlg{padding:16px 18px}.dlg h3{margin:0 0 12px;font-size:14px}
@@ -230,6 +230,7 @@ table.lt{width:100%;border-collapse:collapse;font-size:12px}table.lt th{text-ali
 table.lt td{padding:4px 6px;border-bottom:1px solid var(--grid);vertical-align:top}table.lt tr.f>td:first-child{cursor:pointer}table.lt tr.f.open>td{background:var(--grid)}table.lt tr.d td{color:var(--text2);font-size:11.5px;padding-left:22px}table.lt tr.t td{font-weight:700;border-top:1px solid var(--text)}
 .ndg{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;font-size:12.5px;margin:8px 0 12px}.ndg input,.ndg select{font:inherit;font-size:12px;padding:4px 6px;border:1px solid var(--rule);border-radius:4px;background:var(--panel);color:var(--text);width:140px}
 #avisos table,.av-wrap table{table-layout:auto}
+.calbox{max-height:70vh;overflow:auto;border:1px solid var(--rule)}.calbox .tbl-wrap{overflow:visible}
 #tRecC th,#tDiv th,#tDiv td{white-space:normal}
 [data-tela="rec"] .grid2{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:0 24px}
 </style>
@@ -1353,7 +1354,7 @@ function subPrem(el){
     const inp=d.querySelector('input,select');inp.onchange=()=>{let v=inp.value;if(num)v=v===''?null:+v;if(pct&&num&&v!=null)v=v/100;p.v=v;recalc(false)};box.appendChild(d)})})}
 function subCal(el){
   const ms=D.hv_meses.filter(m=>m>=D.hv_meses[0]);const c=ENG.calendario(CFG,ms);const P=ENG.pv(CFG);
-  el.innerHTML=`<p class="hint">Dias úteis calculados de segunda a sexta, tirando os feriados abaixo (nacionais, os estaduais da UF <b>${esc(P.UF_OBRA)}</b> e os municipais de <b>${esc(P.MUN_OBRA)}</b>; UF e município ficam nas Premissas). HH normal = dias úteis × ${P.HORAS_DIA} h; HH estagiário = HH normal × ${P.FATOR_ESTAG}. Se o mês tiver ponte ou recesso, digite os dias úteis certos em "Dias úteis corrigidos" (vazio = usa o calculado).</p><h3 class="h3">Feriados</h3><div id="fer"></div><h3 class="h3">Meses</h3><div id="cms"></div>`;
+  el.innerHTML=`<p class="hint">Dias úteis calculados de segunda a sexta, tirando os feriados abaixo (nacionais, os estaduais da UF <b>${esc(P.UF_OBRA)}</b> e os municipais de <b>${esc(P.MUN_OBRA)}</b>; UF e município ficam nas Premissas). HH normal = dias úteis × ${P.HORAS_DIA} h; HH estagiário = HH normal × ${P.FATOR_ESTAG}. Se o mês tiver ponte ou recesso, digite os dias úteis certos em "Dias úteis corrigidos" (vazio = usa o calculado).</p><h3 class="h3">Feriados</h3><div id="fer"></div><h3 class="h3">Meses</h3><div id="cms" class="calbox"></div>`;
   tabEd(el.querySelector('#fer'),[{k:'n',l:'Feriado',w:170,re:1},{k:'t',l:'Tipo',t:'sel',o:['Fixo','Móvel'],re:1},{k:'d',l:'Dia',t:'num',re:1},{k:'m',l:'Mês',t:'num',re:1},{k:'p',l:'Dias após a Páscoa',t:'num',re:1},{k:'ab',l:'Abrangência',t:'sel',o:['Nacional','Estadual','Municipal'],re:1},{k:'uf',l:'UF',re:1},{k:'mun',l:'Município',re:1}],
     CFG.feriados,{onAdd:()=>CFG.feriados.push({n:'Novo feriado',t:'Fixo',d:null,m:null,p:null,ab:'Municipal',uf:P.UF_OBRA,mun:P.MUN_OBRA}),onDel:i=>CFG.feriados.splice(i,1)});
   const rows=ms.map(m=>({m,du:c[m].du_calc,aj:CFG.cal_ajuste[m]??null,hn:c[m].hhN,he:c[m].hhE}));
