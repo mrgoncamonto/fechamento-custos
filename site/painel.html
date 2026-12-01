@@ -1011,6 +1011,8 @@ const STORE=window.__painelStore||{
   save:async r=>{const a=await STORE.load();const i=a.findIndex(x=>x.oi===r.oi&&x.wbs===r.wbs);r.atualizado_em=new Date().toISOString();r.atualizado_por='prévia local';if(i>=0)a[i]=r;else a.push(r);try{localStorage.setItem('painelProjecoes',JSON.stringify(a))}catch(e){};return {error:null}},
   del:async(oi,wbs)=>{const a=(await STORE.load()).filter(x=>!(x.oi===oi&&x.wbs===wbs));try{localStorage.setItem('painelProjecoes',JSON.stringify(a))}catch(e){};return {error:null}}};
 let PMAN=Array.isArray(D.proj_manual)?D.proj_manual:[];
+// chave de rateio do mês; mês sem HH usa o último mês anterior com HH (senão, o próximo)
+function chaveMes(map,m){const tem=k=>map[k]&&Object.entries(map[k]).some(([o,x])=>o!==D.oi_sh&&x>0);if(tem(m))return map[m];const ks=Object.keys(map).filter(tem).sort();const a=ks.filter(k=>k<m);return a.length?map[a[a.length-1]]:(ks.find(k=>k>m)?map[ks.find(k=>k>m)]:{})}
 const mesesFut=()=>{const s=new Set();CUS0.forEach(c=>{if(c.MES>D.ref)s.add(c.MES)});D.hh.forEach(h=>{if(h.MES>D.ref)s.add(h.MES)});return [...s].sort()};
 const addMes=(m,k)=>{const[a,b]=m.split('-').map(Number);const d=new Date(Date.UTC(a,b-1+k,1));return d.toISOString().slice(0,7)};
 function valorMes(q){const met=String(q.metodo||'MENSAL').toUpperCase();const fut=mesesFut();
@@ -1030,7 +1032,7 @@ function aplicaManual(){
     if(ms.length&&Math.abs(v)>0.005)comp.push({ORIGEM:'Projeção manual (site)',OI:q.oi,ITEM:q.wbs+' '+(desc[q.wbs]||'')+(q.obs?' – '+q.obs:''),UN:'R$ por mês',QTD:null,VALOR:v*ms.length,INI:ms[0],FIM:ms[ms.length-1]});
     if(q.oi===SH){ // refaz o rateio dessa rubrica
       const old={};C=C.filter(c=>{const r=c.TIPO==='PROJ'&&c.RATEIO&&c.OI!==SH&&c.WBS===q.wbs;if(r)old[c.MES]=(old[c.MES]||0)+c.VALOR;return !r});
-      const nw={};ms.forEach(m=>{const k=ch[m]||{};const t=Object.values(k).reduce((s,x)=>s+x,0);if(!t)return;
+      const nw={};ms.forEach(m=>{const k=chaveMes(ch,m);const t=Object.values(k).reduce((s,x)=>s+x,0);if(!t)return;
         Object.entries(k).forEach(([o,hh])=>{const val=v*hh/t;if(Math.abs(val)>0.005){novos.push({OI:o,MES:m,WBS:q.wbs,TIPO:'PROJ',ORIGEM:'Rateio '+SH+' (HH previsto)',RATEIO:true,VALOR:val});nw[m]=(nw[m]||0)+val}})});
       const wOut=q.wbs.startsWith('01.01')?'01.02.05.01':'01.02.05.02';
       new Set([...Object.keys(old),...Object.keys(nw)]).forEach(m=>{const d=(nw[m]||0)-(old[m]||0);if(Math.abs(d)>0.005)novos.push({OI:SH,MES:m,WBS:wOut,TIPO:'PROJ',ORIGEM:'ND interna projetada (saída)',RATEIO:true,VALOR:-d})});
@@ -1266,7 +1268,7 @@ function aplicar(D,cfg,CUS){
   // rateio do compartilhado pela HH prevista de cada OI no mês
   const sh={};C.forEach(c=>{if(c.TIPO==='PROJ'&&c.OI===SH&&!c.RATEIO&&c.MES>ref){const k=c.MES+'|'+c.WBS;sh[k]=(sh[k]||0)+c.VALOR}});
   const novos=[];const out={};
-  Object.entries(sh).forEach(([k,v])=>{const[m,w]=k.split('|');const ch=r.hhOI[m]||{};const ks=Object.entries(ch).filter(([o,h])=>o!==SH&&h>0);const t=ks.reduce((s,[,h])=>s+h,0);if(!t)return;
+  Object.entries(sh).forEach(([k,v])=>{const[m,w]=k.split('|');const ch=chaveMes(r.hhOI,m);const ks=Object.entries(ch).filter(([o,h])=>o!==SH&&h>0);const t=ks.reduce((s,[,h])=>s+h,0);if(!t)return;
     ks.forEach(([o,h])=>{const val=v*h/t;if(Math.abs(val)>1e-9)novos.push({OI:o,MES:m,WBS:w,TIPO:'PROJ',ORIGEM:'Rateio '+SH+' (HH previsto)',RATEIO:true,VALOR:val})});
     const wo=w.startsWith('01.01')?'01.02.05.01':'01.02.05.02';const kk=m+'|'+wo;out[kk]=(out[kk]||0)+v});
   Object.entries(out).forEach(([k,v])=>{const[m,w]=k.split('|');novos.push({OI:SH,MES:m,WBS:w,TIPO:'PROJ',ORIGEM:'ND interna projetada (saída)',RATEIO:true,VALOR:-v})});
