@@ -101,7 +101,7 @@ $('bc').onclick=async()=>{const f=$('arq').files[0];if(!f)return msg('Escolha o 
       if(c==='"')str=true;else if(c==='{')dep++;else if(c==='}'){dep--;if(!dep)break}}
     const d=JSON.parse(h.slice(i,j+1));const ref=d.ref;
     msg('Publicando '+ref+'…',true);
-    const adm=Object.assign({},d,{modo:'admin'}),lei=Object.assign({},d,{avisos:[],diverg:[],modo:'leitura'});['hv','grade','hv_meses','cfg0'].forEach(k=>delete lei[k]);
+    const adm=Object.assign({},d,{modo:'admin'}),lei=Object.assign({},d,{avisos:[],diverg:[],modo:'leitura'});['hv','grade','hv_meses','cfg0','lanc','nd_base'].forEach(k=>delete lei[k]);
     const {error}=await sb.from('painel_dados').upsert([{ref,perfil:'admin',dados:adm},{ref,perfil:'leitura',dados:lei}],{onConflict:'ref,perfil'});
     if(error)throw new Error(error.message);
     sessionStorage.removeItem('pe_carga');msg('Fechamento '+ref+' publicado.',true);setTimeout(abrirPainel,700)}
