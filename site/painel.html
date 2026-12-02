@@ -1102,6 +1102,8 @@ let RADAR_ABERTO=new Set();const RADAR_EXP=new Map(); // grupo -> aberto/fechado
 function ovhLk(){const pc=CFG?+ENG.pv(CFG).PCT_OVERHEAD||0:null;const t=pc==null?'premissa':fmtPct(pc)+' da receita';
   return ` <a href="#" class="premlk" data-prem="PCT_OVERHEAD" title="Overhead = % da premissa × receita do mês, no incorrido e no projetado. Pode estourar a meta da rubrica.">${t}</a>`+ii('radar.overhead','Overhead pela premissa',`Overhead = ${t} × receita do mês, tanto no incorrido quanto no projetado (regra de 02/12). Não aparece como economia: segue a premissa mesmo que estoure a meta desta rubrica (a meta do ACP foi orçada em cerca de 2,95% do custo meta). Para mudar, Projeções > Premissas > % Overhead.`)}
 function fmtPct(v){return (v*100).toFixed(1).replace('.',',')+'%'}
+// HH Meta sem MC (informado pelo Matheus em 02/12): o compartilhado não tem MC
+const HH_META_FIX={OI1053E:9504};
 function radar(){
   const ois=sel();const r=res();
   const ms=[...new Set([...D.custo.filter(usa).map(c=>c.MES),...D.receita.filter(x=>ois.includes(x.OI)).map(x=>x.MES),...D.hh.filter(x=>ois.includes(x.OI)).map(x=>x.MES)])].filter(Boolean).sort();
@@ -1126,7 +1128,7 @@ function radar(){
   const linha=(cls,item,descr,ir,ip,meta,arr,tog,extra)=>{const I=inc(arr),Pj=prj(arr),T=I+Pj;const lk=ADMIN&&D.lanc&&extra&&/data-k="(?!RG"|REC"|CUS")/.test(extra);
     return `<tr class="${cls}"${extra||''}><td class="c0${tog?' tog'+(tog==='o'?' open':''):''}">${item}</td><td class="c1">${descr}</td><td>${f2(ir)}</td><td>${f2(ip)}</td><td>${meta==null?'-':f0(meta)}</td><td>${meta==null?'-':f0(T-meta)}</td><td${lk&&Math.abs(I)>=0.5?' class="lk" data-m="*"':''}>${f0(I)}</td><td>${f0(Pj)}</td><td>${f0(T)}</td>`+arr.map((v,i)=>`<td class="${ms[i]<=ref?'mr':'mp'}${lk&&ms[i]<=ref&&Math.abs(v)>=0.5?' lk" data-m="'+ms[i]:''}">${f0(v)}</td>`).join('')+'</tr>'};
   // HH, margem, resultado
-  const hm=+r.HH_ORCADO||0;h+=`<tr class="hh"><td class="c0"></td><td class="c1">HH${hm?' (meta)':''}</td><td></td><td></td><td>${hm?f0(hm):'-'}</td><td>${hm?f0(hhR+hhP-hm):'-'}</td><td>${f0(hhR)}</td><td>${f0(hhP)}</td><td>${f0(hhR+hhP)}</td>`+HH.map((v,i)=>`<td class="${ms[i]<=ref?'mr':'mp'}">${f0(v)}</td>`).join('')+'</tr>';
+  const hm=sel().reduce((t,o)=>{const x=D.resumo.find(q=>q.OI===o)||{};return t+(+x.HH_ORCADO||HH_META_FIX[o]||0)},0);h+=`<tr class="hh"><td class="c0"></td><td class="c1">HH${hm?' (meta)':''}</td><td></td><td></td><td>${hm?f0(hm):'-'}</td><td>${hm?f0(hhR+hhP-hm):'-'}</td><td>${f0(hhR)}</td><td>${f0(hhP)}</td><td>${f0(hhR+hhP)}</td>`+HH.map((v,i)=>`<td class="${ms[i]<=ref?'mr':'mp'}">${f0(v)}</td>`).join('')+'</tr>';
   const RI=inc(recT),RP=prj(recT),CI_=inc(cusT),CP_=prj(cusT);
   h+=`<tr class="mg"><td class="c0"></td><td class="c1">MARGEM DE LUCRO</td><td></td><td></td><td>${pc(metaR?(metaR-metaC)/metaR:null)}</td><td></td><td>${pc(RI?(RI-CI_)/RI:null)}</td><td>${pc(RP?(RP-CP_)/RP:null)}</td><td>${pc(RI+RP?((RI+RP)-(CI_+CP_))/(RI+RP):null)}</td>`+res_.map((v,i)=>`<td class="${ms[i]<=ref?'mr':'mp'}">${pc(recT[i]?v/recT[i]:null)}</td>`).join('')+'</tr>';
   // árvore de grupos: RG > (REC > receitas) e (CUSTOS TOTAIS > rubricas); todos recolhem/expandem
