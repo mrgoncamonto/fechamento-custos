@@ -250,7 +250,6 @@ table.lt td{padding:4px 6px;border-bottom:1px solid var(--grid);vertical-align:t
   <button class="tab" role="tab" data-pg="res" aria-selected="true">Resumo</button>
   <button class="tab" role="tab" data-pg="radar" aria-selected="false">Radar</button>
   <button class="tab" role="tab" data-pg="rec" aria-selected="false">Receita</button>
-  <button class="tab" role="tab" data-pg="rub" aria-selected="false">Custos por rubrica</button>
   <button class="tab" role="tab" data-pg="cen" aria-selected="false">Estudo de Cenários</button>
   <button class="tab" role="tab" data-pg="cur" aria-selected="false">Curvas e análises</button>
   <button class="tab" role="tab" data-pg="hist" aria-selected="false">Histograma</button>
@@ -328,13 +327,8 @@ table.lt td{padding:4px 6px;border-bottom:1px solid var(--grid);vertical-align:t
   </div>
 
   
-  <div class="card" data-tela="rub">
-    <h2>Custos por rubrica</h2>
-    <p class="hint" id="hintRub"></p>
-    <div class="tbl-wrap"><table id="tRub"></table></div>
-  </div>
 
-  <div class="card" data-tela="rub">
+  <div class="card" data-tela="cur">
     <h2>Rubricas: previsto × realizado</h2>
     <p class="hint">Custo realizado de cada rubrica contra o que o fechamento anterior previa.</p>
     <div class="filters" style="margin-bottom:10px"><label class="legend-note" for="selMes">Mês:&nbsp;</label><select id="selMes" class="icon-btn"></select></div>
@@ -480,7 +474,7 @@ const pluginValores={id:'valores',afterDatasetsDraw(ch,_,o){if(!o||!o.on)return;
     if(vert){c.save();c.translate(el.x,el.y-6);c.rotate(-Math.PI/2);c.textAlign='left';c.textBaseline='middle';c.fillText(MC(v),0,0);c.restore()}else{c.textAlign='center';c.textBaseline='bottom';c.fillText(MC(v),el.x,el.y-5)}})});
   c.restore()}};
 Chart.register(pluginValores);
-let PG=(()=>{try{return sessionStorage.getItem('painelEngPG')||'res'}catch(e){return 'res'}})();
+let PG=(()=>{try{const g=sessionStorage.getItem('painelEngPG')||'res';return g==='rub'?'radar':g}catch(e){return 'res'}})();
 document.querySelectorAll('#nav .tab').forEach(b=>b.onclick=()=>{PG=b.dataset.pg;try{sessionStorage.setItem('painelEngPG',PG)}catch(e){};pagina();window.scrollTo(0,0)});
 function pagina(){
   const tA=document.getElementById('tabA');if(PG==='av'&&(!tA||getComputedStyle(tA).display==='none'))PG='res';if(PG==='proj'&&!ADMIN)PG='res';
@@ -844,8 +838,8 @@ function render(){
   document.getElementById('evVal').textContent=ev?'('+M(ev)+')':'(nenhuma nesta visão)';
   ck.onchange=()=>{EV=ck.checked;try{localStorage.setItem('painelEngEV',EV?'1':'0')}catch(e){};render()};
   filtros();kpis();compOIs();
-  if(PG==='cen')cenarios();if(PG==='rec')recComp();if(PG==='cur'){mensal();hh();avanco();rateio()}if(PG==='rub'){rubricas();prevReal()}if(PG==='cen')origem();if(PG==='radar')radar();if(PG==='hist')histograma();if(PG==='proj')telaProj();
-  ['tRub','tRecC','tOrig','tRat','tPvR'].forEach(totTopo);
+  if(PG==='cen')cenarios();if(PG==='rec')recComp();if(PG==='cur'){mensal();hh();avanco();rateio();prevReal()}if(PG==='cen')origem();if(PG==='radar')radar();if(PG==='hist')histograma();if(PG==='proj')telaProj();
+  ['tRecC','tOrig','tRat','tPvR'].forEach(totTopo);
   document.getElementById('avisos').innerHTML=D.avisos.length?D.avisos.map(a=>'<li>'+a+'</li>').join(''):'<li>Sem avisos.</li>';
   document.getElementById('avCnt').textContent=D.avisos.length;
   const dv=(D.diverg||[]).filter(x=>sel().some(o=>String(x.OI_CC).includes(o)||String(x.OI_HIST||'').includes(o)));
