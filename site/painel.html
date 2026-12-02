@@ -1069,7 +1069,8 @@ function cenCalc(){
   REC0.forEach(x=>{if(!ois.includes(x.OI))return;const k='r:'+GRP(x.TIPO);
     if(x.STATUS==='REAL')add(k,{real:x.VALOR,P:x.VALOR,O:x.VALOR});else add(k,{proj:x.VALOR,P:x.VALOR*(1+rp.P),O:x.VALOR*(1+rp.O)})});
   if(EV)D.receita_ev.forEach(x=>{if(ois.includes(x.OI))add('r:Eventual',{proj:x.VALOR,P:x.VALOR,O:x.VALOR})});
-  CUS1.forEach(c=>{if(!ois.includes(c.OI))return;const k=c.WBS.startsWith('01.04')?'c:ind':'c:dir';
+  CUS1.forEach(c=>{if(!usa(c))return;// mesmo filtro do Radar: no consolidado não soma origem do 1053E + ND recebida
+  const k=c.WBS.startsWith('01.04')?'c:ind':'c:dir';
     if(c.TIPO==='REAL'){add(k,{real:c.VALOR,P:c.VALOR,O:c.VALOR});return}
     const g=c.WBS.startsWith('01.01')&&!c.RATEIO?'PES':'OUT';const f=fx(c.OI);add(k,{proj:c.VALOR,P:c.VALOR*(1+(f[g+'_P']||0)),O:c.VALOR*(1+(f[g+'_O']||0))})});
   if(EV)D.custo_ev.forEach(c=>{if(ois.includes(c.OI))add(c.WBS.startsWith('01.04')?'c:ind':'c:dir',{proj:c.VALOR,P:c.VALOR,O:c.VALOR})});
