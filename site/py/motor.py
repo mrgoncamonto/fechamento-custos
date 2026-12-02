@@ -838,7 +838,8 @@ cfg0 = dict(
 # Visão Alexsander (diretoria, 02/12/2026): base dos PJs no incorrido (p/ encargos de CLT) e créditos PIS/COFINS de PJ, por OI/mês,
 # e a chave do incorrido do compartilhado (ND oficial do mês; sem ND, HH real do mês) para levar a parte do OI_SH às obras.
 _ncc = ex['NOME CONTA CONTÁBIL'].astype(str).str.upper() if 'NOME CONTA CONTÁBIL' in ex else pd.Series('', index=ex.index)
-_pjm = (ex.ND == '') & ex.WBS.astype(str).str.startswith('01.01.01') & (_ncc.str.contains('TERCEIROS - PJ', regex=False) | (ex.ORIGEM.astype(str).str.strip() == 'Radar'))
+# PJ = fornecedor 'PJ-xxx' (inclui as NFs de PJ lançadas na conta de salários em jan-mar/26)
+_pjm = (ex.ND == '') & ex.WBS.astype(str).str.startswith('01.01.01') & ex.FORNECEDOR.astype(str).str.upper().str.startswith('PJ-')
 _crm = (ex.ND == '') & (ex.WBS.astype(str) == '01.04.02.02') & ex.FORNECEDOR.astype(str).str.upper().str.startswith('PJ-')
 alex_pj = ex[_pjm].groupby(['COLETOR', 'MES'], as_index=False).VALOR.sum().rename(columns={'COLETOR': 'OI'})
 alex_cr = ex[_crm].groupby(['COLETOR', 'MES'], as_index=False).VALOR.sum().rename(columns={'COLETOR': 'OI'})

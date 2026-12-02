@@ -1298,7 +1298,15 @@ const ALEX={ISS:0.05,PISCOF:0.0925,W_ADIT:'01.04.01.03',PCT_ADIT:1};
 const ALEX_FIXA=D.visao_fixa==='alex'||D.visao_fixa==='alex_gerada';
 let ALEX_ON=D.visao_fixa==='alex'||(!ALEX_FIXA&&(()=>{try{return sessionStorage.getItem('painelAlex')==='1'}catch(e){return false}})());
 if(D.estrutura&&!D.estrutura.some(e=>e.WBS===ALEX.W_ADIT)){const i=D.estrutura.findIndex(e=>e.WBS==='01.04.01.02');D.estrutura.splice(i<0?D.estrutura.length:i+1,0,{WBS:ALEX.W_ADIT,DESCRICAO:'Custo dos aditivos (= receita do aditivo)',NIVEL:4})}
-function alexRows(C){const SH=D.oi_sh,ref=D.ref,A=D.alex||{},out=[];
+// Sem D.alex (fechamento processado antes da visão): monta a base dos PJs pelos lançamentos (fornecedor PJ-xxx, sem ND)
+// e a chave do incorrido do compartilhado pelas NDs recebidas pelas obras no mês.
+function alexBase(){if(D.alex)return D.alex;if(D.__alexB)return D.__alexB;const pj={},kn={};
+  (D.lanc||[]).forEach(l=>{const [o,m,w,,,dt,v,nd]=l;if(!nd&&String(w).startsWith('01.01.01')&&/PJ-\d/.test(dt||'')){const k=o+'|'+m;pj[k]=(pj[k]||0)+v}});
+  (CUS0||[]).forEach(c=>{if(c.TIPO==='REAL'&&c.RATEIO&&c.OI!==D.oi_sh){const k=c.OI+'|'+c.MES;kn[k]=(kn[k]||0)+c.VALOR}});
+  const tm={};Object.entries(kn).forEach(([k,v])=>{const m=k.split('|')[1];tm[m]=(tm[m]||0)+v});
+  return D.__alexB={pj:Object.entries(pj).map(([k,v])=>{const [OI,MES]=k.split('|');return {OI,MES,VALOR:v}}),
+    key:Object.entries(kn).filter(([k])=>tm[k.split('|')[1]]>0).map(([k,v])=>{const [OI,MES]=k.split('|');return {OI,MES,PCT:v/tm[MES]}}),cred:[],pj_proj:[],enc:[]}}
+function alexRows(C){const SH=D.oi_sh,ref=D.ref,A=alexBase(),out=[];
   const push=(OI,MES,WBS,TIPO,ORIGEM,RATEIO,VALOR)=>{if(Math.abs(VALOR)>0.005)out.push({OI,MES,WBS,TIPO,ORIGEM,RATEIO,VALOR})};
   const key={};(A.key||[]).forEach(k=>{(key[k.MES]||(key[k.MES]={}))[k.OI]=k.PCT});
   const kMes=m=>{if(key[m])return key[m];const ks=Object.keys(key).sort();const a=ks.filter(x=>x<=m);return key[a.length?a[a.length-1]:ks[0]]||{}};
@@ -1314,8 +1322,11 @@ function alexRows(C){const SH=D.oi_sh,ref=D.ref,A=D.alex||{},out=[];
   C.forEach(c=>{if(c.WBS==='01.04.02.01')push(c.OI,c.MES,c.WBS,c.TIPO,'Visão Alexsander: retira o imposto original',c.RATEIO,-c.VALOR)});
   const g={};(D.receita||[]).forEach(x=>{if(x.TIPO==='Eventual')return;const k=x.OI+'|'+x.MES;g[k]=(g[k]||0)+x.VALOR});
   Object.entries(g).forEach(([k,v])=>{const [o,m]=k.split('|');push(o,m,'01.04.02.01',m<=ref?'REAL':'PROJ','Visão Alexsander: ISS 5% + PIS/COFINS 9,25% da receita',false,v*(ALEX.ISS+ALEX.PISCOF))});
-  // 3) sem créditos de PIS/COFINS de PJ (só há no incorrido)
-  (A.cred||[]).forEach(x=>lanca(x.OI,x.MES,'01.04.02.02','REAL','Visão Alexsander: sem crédito PIS/COFINS de PJ',-x.VALOR));
+  // 3) sem NENHUM crédito de PIS/COFINS (Matheus 02/12; só há no incorrido): estorna a linha 01.04.02.02 de cada OI,
+  //    inclusive a parte que veio do compartilhado por ND, e devolve essa parte na saída do compartilhado
+  const saiC={};C.forEach(c=>{if(c.WBS!=='01.04.02.02')return;push(c.OI,c.MES,c.WBS,c.TIPO,'Visão Alexsander: sem crédito PIS/COFINS',c.RATEIO,-c.VALOR);
+    if(c.RATEIO&&c.OI!==SH){const k=c.TIPO+'|'+c.MES;saiC[k]=(saiC[k]||0)+c.VALOR}});
+  Object.entries(saiC).forEach(([k,v])=>{const [t,m]=k.split('|');push(SH,m,'01.02.05.02',t,'Visão Alexsander: sem crédito PIS/COFINS (saída '+SH+')',true,v)});
   // 4) PJ com encargos de CLT: incorrido = NFs de PJ × % CLT; projetado = diferença CLT − PJ sobre a folha PJ do histograma
   const enc=(CFG&&CFG.encargos||A.enc||[]).map(e=>({W:e.W,CLT:+e.CLT||0,PJ:+e.PJ||0}));
   (A.pj||[]).forEach(x=>enc.forEach(e=>{if(e.CLT)lanca(x.OI,x.MES,e.W,'REAL','Visão Alexsander: PJ com encargos de CLT',x.VALOR*e.CLT)}));
@@ -1328,7 +1339,7 @@ function alexRows(C){const SH=D.oi_sh,ref=D.ref,A=D.alex||{},out=[];
   return out}
 function alexBarra(){const b=document.getElementById('alexBtn'),n=document.getElementById('alexNota');
   if(b){b.hidden=ALEX_FIXA;b.classList.toggle('pri',ALEX_ON);b.textContent=ALEX_ON?'Visão Alexsander: ligada':'Visão Alexsander: desligada';b.setAttribute('aria-pressed',ALEX_ON?'true':'false')}
-  if(n){n.hidden=!ALEX_ON||ALEX_FIXA;n.innerHTML='<b>Visão Alexsander ligada.</b> Aditivos com custo = receita · PJ com os encargos de CLT · sem créditos de PIS/COFINS de PJ · ISS 5% + PIS/COFINS 9,25% sobre a receita (incorrido e projetado). <a href="#" id="alexOff">Voltar aos números reais</a>';
+  if(n){n.hidden=!ALEX_ON||ALEX_FIXA;n.innerHTML='<b>Visão Alexsander ligada.</b> Aditivos com custo = receita · PJ com os encargos de CLT · sem créditos de PIS/COFINS · ISS 5% + PIS/COFINS 9,25% sobre a receita (incorrido e projetado). <a href="#" id="alexOff">Voltar aos números reais</a>';
     const o=document.getElementById('alexOff');if(o)o.onclick=e=>{e.preventDefault();alexSet(false)}}}
 // Gera a versão do Alexsander e grava à parte (perfil 'alexsander'): ele só lê essa linha (RLS), sem os números reais.
 async function alexGerar(){const st=window.__alexStore;if(!st)return;
