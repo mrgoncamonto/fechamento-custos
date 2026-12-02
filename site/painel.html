@@ -424,6 +424,7 @@ table.hist th.inc{border-right:1px solid var(--rule)}
   <div class="card" data-tela="hist">
     <h2>Histograma</h2>
     <p class="hint">Pessoas por mês, por equipe e função: <b>Prev.</b> = histograma; <b>Inc.</b> = incorrido (pessoa-mês pelo HH da FOPAG e dos PJs, na equipe e função da vaga que a pessoa ocupa). Incorrido em <span class="neg">vermelho</span> = acima do previsto. Clique na equipe para abrir as funções.</p>
+    <nav class="subtabs" role="tablist" id="histModo" hidden><button class="stab" role="tab" data-h="eq">Por equipe</button><button class="stab" role="tab" data-h="fun">Por função: Meta × Histograma × Incorrido</button></nav>
     <div id="cHistW" class="chart tall" style="margin-bottom:18px"><canvas id="cHist"></canvas></div>
     <div id="histBox"></div>
   </div>
@@ -1160,11 +1161,47 @@ function radar(){
 let HIST_ABERTO=new Set();
 const EQN={CIVIL:'Civil',TUBULACAO:'Tubulação',ELETRICA:'Elétrica',MECANICA:'Mecânica',INSTRUMENTACAO:'Instrumentação',PROCESSO:'Processo',PLANEJAMENTO:'Planejamento',COORDENACAO:'Coordenação',SISTEMAS:'Sistemas',TELECOM:'Telecom',INOVACAO:'Inovação',ADMINISTRACAO:'Administração',SEGURANCA:'Segurança',HVAC:'HVAC',GERENCIA:'Gerência'};
 const eqn=e=>EQN[e]||e;
+// Comparativo por função: Meta (orçamento, de-para p/ as funções do histograma) × Histograma (Prev.) × Incorrido
+let HIST_MODO=(()=>{try{return sessionStorage.getItem('painelHistModo')||'eq'}catch(e){return 'eq'}})();
+const fCmp=f=>{f=String(f||'').trim();return (D.func_cmp||{})[f]||f};
+function histFun(box){
+  const ois=sel(),fq=v=>!v||Math.abs(v)<0.005?'':(Math.abs(v-Math.round(v))<0.005?String(Math.round(v)):v.toFixed(1).replace('.',','));
+  const P=(D.hist||[]).filter(x=>ois.includes(x.OI)),R=(D.hist_real||[]).filter(x=>ois.includes(x.OI)&&x.MES<=D.ref),Mt=(D.hist_meta||[]).filter(x=>ois.includes(x.OI));
+  const ms=[...new Set([...P,...R,...Mt].map(x=>x.MES))].sort();const iM=Object.fromEntries(ms.map((m,i)=>[m,i]));const N=ms.length;const z=()=>new Array(N).fill(0);
+  const F={};const add=(x,k)=>{const f=fCmp(x.FUNCAO);const o=F[f]||(F[f]={m:z(),p:z(),r:z()});o[k][iM[x.MES]]+=x.FTE};
+  Mt.forEach(x=>add(x,'m'));P.forEach(x=>add(x,'p'));R.forEach(x=>add(x,'r'));
+  const sm=a=>a.reduce((s,v)=>s+v,0),T={m:z(),p:z(),r:z()};Object.values(F).forEach(o=>['m','p','r'].forEach(k=>o[k].forEach((v,i)=>T[k][i]+=v)));
+  const fs=Object.keys(F).sort((a,b)=>sm(F[b].m)+sm(F[b].p)-sm(F[a].m)-sm(F[a].p));
+  const MESN=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'],pas=m=>m<=D.ref;
+  const anos=[];ms.forEach(m=>{const a=m.slice(0,4),w=pas(m)?3:2;if(!anos.length||anos[anos.length-1][0]!==a)anos.push([a,w]);else anos[anos.length-1][1]+=w});
+  let h='<thead><tr><th class="c1" rowspan="3">FUNÇÃO</th><th rowspan="3">PESSOA-MÊS<br>META</th><th rowspan="3">PESSOA-MÊS<br>HISTOGRAMA</th><th rowspan="3">HIST. − META</th>'+anos.map(([a,n])=>`<th colspan="${n}" class="ano">${a}</th>`).join('')+'</tr><tr>'+
+    ms.map(m=>`<th colspan="${pas(m)?3:2}" class="mr">${MESN[+m.slice(5)-1]}</th>`).join('')+'</tr><tr>'+
+    ms.map(m=>'<th class="mr sub">Meta</th><th class="mr sub">Prev.</th>'+(pas(m)?'<th class="mr sub inc">Inc.</th>':'')).join('')+'</tr></thead><tbody>';
+  const cel=(o,i)=>{const mt=o.m[i],p=o.p[i];let c=`<td class="mr">${fq(mt)}</td><td class="mr${p-mt>=0.05?' acima':''}">${fq(p)}</td>`;
+    if(pas(ms[i])){const r=o.r[i],d=r-Math.max(mt,0);c+=`<td class="mr inc${Math.abs(r-p)>=0.05?(r>p?' acima':' abaixo'):''}">${fq(r)||(p||mt?'0':'')}</td>`}return c};
+  const dif=o=>{const d=sm(o.p)-sm(o.m);return `<td class="${d>0.05?'neg':d<-0.05?'pos':''}">${Math.abs(d)<0.05?'–':(d>0?'+':'')+fq(d)}</td>`};
+  const lin=(cls,nm,o)=>`<tr class="${cls}"><td class="c1">${nm}</td><td>${fq(sm(o.m))||'–'}</td><td>${fq(sm(o.p))||'–'}</td>${dif(o)}`+ms.map((m,i)=>cel(o,i)).join('')+'</tr>';
+  h+=lin('tt','EFETIVO TOTAL (pessoas)',T);fs.forEach(f=>{const o=F[f];if([o.m,o.p,o.r].some(a=>a.some(v=>Math.abs(v)>0.005)))h+=lin('l4',esc(f)+(sm(o.m)<0.005?' <span class="hint">(sem meta)</span>':''),o)});
+  const semMeta=ois.filter(o=>o!==D.oi_sh&&!Mt.some(x=>x.OI===o));
+  box.innerHTML=(semMeta.length?`<p class="hint">Sem histograma meta: ${semMeta.join(', ')}.</p>`:'')+'<div class="tbl-wrap radar-wrap"><table class="acp hist" id="tHist">'+h+'</tbody></table></div><p class="hint">Meta = histograma do orçamento (pessoas por mês), com as funções levadas para as do histograma pelo de-para da BASE (aba DE_PARA_FUNCAO). Prev. em vermelho = acima da meta; Inc. em vermelho = acima do previsto.</p>';
+  const t=document.getElementById('tHist');requestAnimationFrame(()=>congela(t,[0,1,2,3]));
+  return {ms,T};
+}
 function histograma(){
   const ois=sel();const rows=(D.hist||[]).filter(x=>ois.includes(x.OI));const rr=(D.hist_real||[]).filter(x=>ois.includes(x.OI)&&x.MES<=D.ref);
   const box=document.getElementById('histBox');
   if(!rows.length&&!rr.length){box.innerHTML='<div class="empty">Sem histograma para esta visão.</div>';document.getElementById('cHistW').style.display='none';return}
   document.getElementById('cHistW').style.display='';
+  {const nv=document.getElementById('histModo');const tem=(D.hist_meta||[]).length>0;nv.hidden=!tem;if(!tem)HIST_MODO='eq';
+   nv.querySelectorAll('button').forEach(x=>{x.setAttribute('aria-selected',x.dataset.h===HIST_MODO);x.onclick=()=>{HIST_MODO=x.dataset.h;try{sessionStorage.setItem('painelHistModo',HIST_MODO)}catch(e){};histograma()}})}
+  const MTo=(D.hist_meta||[]).filter(x=>sel().includes(x.OI));
+  if(HIST_MODO==='fun'){const {ms:fm,T:ft}=histFun(box);
+    mk('cHist',{type:'bar',data:{labels:fm.map(mesLbl),datasets:[
+      {type:'line',label:'Meta (orçamento)',data:ft.m,borderColor:css('--s3'),backgroundColor:css('--s3'),borderDash:[6,4],order:0},
+      {type:'line',label:'Previsto no histograma',data:ft.p,borderColor:css('--s2'),backgroundColor:css('--s2'),order:0},
+      {label:'Incorrido (FOPAG + PJ)',data:fm.map((m,i)=>m<=D.ref?ft.r[i]:null),backgroundColor:css('--s1'),order:1}]},
+      options:{scales:{y:{ticks:{callback:v=>fmt.format(v)}}},plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.raw==null?'':String(Math.round(c.raw*10)/10).replace('.',','))+' pessoas'}}}}});
+    return}
   const ms=[...new Set([...rows,...rr].map(x=>x.MES))].sort();const iM=Object.fromEntries(ms.map((m,i)=>[m,i]));const N=ms.length;const z=()=>new Array(N).fill(0);
   const E={};const add=(x,k)=>{const e=E[x.EQUIPE]||(E[x.EQUIPE]={p:z(),r:z(),f:{}});e[k][iM[x.MES]]+=x.FTE;const f=e.f[x.FUNCAO]||(e.f[x.FUNCAO]={p:z(),r:z()});f[k][iM[x.MES]]+=x.FTE};
   rows.forEach(x=>add(x,'p'));rr.forEach(x=>add(x,'r'));
@@ -1188,6 +1225,7 @@ function histograma(){
   box.querySelectorAll('td.tog').forEach(td=>td.onclick=()=>{const e=td.parentElement.dataset.e;HIST_ABERTO.has(e)?HIST_ABERTO.delete(e):HIST_ABERTO.add(e);histograma()});
   // gráfico: previsto (linha) × incorrido (barras), em pessoas por mês
   mk('cHist',{type:'bar',data:{labels:ms.map(mesLbl),datasets:[
+    ...(MTo.length?[{type:'line',label:'Meta (orçamento)',data:ms.map(m=>MTo.filter(x=>x.MES===m).reduce((a,x)=>a+x.FTE,0)),borderColor:css('--s3'),backgroundColor:css('--s3'),borderDash:[6,4],order:0}]:[]),
     {type:'line',label:'Previsto no histograma',data:TP,borderColor:css('--s2'),backgroundColor:css('--s2'),order:0},
     {label:'Incorrido (FOPAG + PJ)',data:ms.map((m,i)=>pas(m)?TR[i]:null),backgroundColor:css('--s1'),order:1}]},
     options:{scales:{y:{ticks:{callback:v=>fmt.format(v)}}},plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+fq(c.raw)+' pessoas'}}}}});

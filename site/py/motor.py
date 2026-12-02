@@ -832,6 +832,19 @@ cfg0 = dict(
     softwares=[dict(N=r.SOFTWARE, MOD=r.MODELO, PL=_num(r.PRECO_LISTA), MO=r.MOEDA, CB=_num(r.CAMBIO) or 1, V=_num(r.PRECO_MES_RS) or 0, OBS=None if pd.isna(r.OBS) else r.OBS)
                for r in pd.read_excel(x, 'TI_PRECOS').itertuples()],
     itens=[], rubricas={})
+# Histograma META (orçamento) para o comparativo Meta × Histograma × Incorrido, com o de-para de funções (abas opcionais da BASE)
+hist_meta = pd.DataFrame(columns=['OI', 'FUNCAO', 'MES', 'FTE']); func_cmp = {}; _dpm = {}
+if 'DE_PARA_FUNCAO' in x.sheet_names:
+    _dp = pd.read_excel(x, 'DE_PARA_FUNCAO').dropna(subset=['FUNCAO', 'FUNCAO_COMPARATIVO'])
+    for _o, _f, _c in zip(_dp.ORIGEM.astype(str).str.upper().str.strip(), _dp.FUNCAO.astype(str).str.strip(), _dp.FUNCAO_COMPARATIVO.astype(str).str.strip()):
+        if _o == 'META': _dpm[_f] = _c
+        elif _o == 'HISTOGRAMA': func_cmp[_f] = _c
+if 'HIST_META' in x.sheet_names:
+    _hm = pd.read_excel(x, 'HIST_META').dropna(subset=['OI', 'MES', 'FUNCAO_META'])
+    _hm['FUNCAO'] = _hm.FUNCAO_META.astype(str).str.strip().map(lambda f: _dpm.get(f, f))
+    _hm['MES'] = pd.to_datetime(_hm.MES.astype(str).str[:7] + '-01')
+    hist_meta = _hm.groupby(['OI', 'FUNCAO', 'MES'], as_index=False).PESSOAS.sum().rename(columns={'PESSOAS': 'FTE'})
+    hist_meta = hist_meta[hist_meta.FTE.abs() > 0.0005]
 def _limpa(o):
     if isinstance(o, dict): return {k: _limpa(v) for k, v in o.items()}
     if isinstance(o, list): return [_limpa(v) for v in o]
@@ -847,7 +860,8 @@ data = dict(n_idx=NIDX, ref=f'{REF:%Y-%m}', gerado=dt.datetime.now().strftime('%
             cenarios=j(cen.reset_index()), faixas=j(faixas), comp=j(comp), avisos=avisos, rateio=j(rcomp), rub=j(rub), hist=j(hist_tela), hist_real=j(hist_real), evol=json.loads(evol.replace({np.nan: None}).to_json(orient='records')),
             receita_ev=j(rec_ev.assign(STATUS='PROJ')), diverg=j(diverg), custo_ev=j(custo_ev),
             ev_on=str(P.get('INCLUIR_EVENTUAL', 'NAO')).upper() in ('SIM', 'S', 'YES'),
-            hv=hv, grade=grade, hv_meses=_mm, cfg0=cfg0, nd_base=nd_base, lanc=lanc)
+            hv=hv, grade=grade, hv_meses=_mm, cfg0=cfg0, nd_base=nd_base, lanc=lanc,
+            hist_meta=j(hist_meta), func_cmp=func_cmp)
 tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'painel_template.html'), encoding='utf-8').read()
 out_h = os.path.join(OUTDIR, f'PAINEL_ENGENHARIA_{REF:%Y%m}.html')
 open(out_h, 'w', encoding='utf-8').write(tpl.replace('/*__DATA__*/null', json.dumps(data, ensure_ascii=False)))
