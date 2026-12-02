@@ -76,7 +76,7 @@ async function abrirPainel(){
   document.open();document.write(h);document.close();
   const hd=document.querySelector('header');
   if(hd){hd.style.position='relative';hd.insertAdjacentHTML('beforeend','<div style="position:absolute;top:10px;right:16px;font-size:12px;color:var(--muted)">'+email.replace(/[<>&"]/g,'')+' · <a href="#" id="trocar" style="color:inherit">Trocar senha</a> · <a href="#" id="sair" style="color:inherit">Sair</a></div>')}
-  if(row.perfil==='admin'){const sp=document.getElementById('sair');sp.insertAdjacentHTML('beforebegin','<a href="#" id="carga" style="color:inherit">Carregar fechamento</a> · ');
+  if(row.perfil==='admin'){const sp=document.getElementById('sair');sp.insertAdjacentHTML('beforebegin','<a href="processar.html" style="color:inherit">Processar fechamento</a> · <a href="#" id="carga" style="color:inherit">Carregar fechamento</a> · ');
     document.getElementById('carga').onclick=e=>{e.preventDefault();sessionStorage.setItem('pe_carga','1');location.replace(location.pathname)}}
   document.getElementById('sair').onclick=async e=>{e.preventDefault();await sb.auth.signOut();location.replace(location.pathname)};
   document.getElementById('trocar').onclick=e=>{e.preventDefault();sessionStorage.setItem('pe_nova','1');location.replace(location.pathname)};
