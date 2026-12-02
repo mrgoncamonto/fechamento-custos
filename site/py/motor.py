@@ -436,6 +436,13 @@ for e_ in EV_FORMA:
 if len(rec_ev):
     avisos.append("Receita eventual separada (marcar no painel para incluir; custo = HH previsto x R$/HH da meta, quando informado, + overhead + contingência): " + ', '.join(f"{o} receita R$ {v:,.0f}" + (f" / custo R$ {c:,.0f}" if c else "") for o, (v, c) in rec_ev.assign(CUSTO=rec_ev.get('CUSTO', 0)).fillna({'CUSTO': 0}).groupby('OI')[['VALOR', 'CUSTO']].sum().iterrows()))
 
+# Overhead no incorrido (Matheus 02/12): overhead = % premissa x receita incorrida do mês, igual ao projetado.
+# Sem isso o incorrido fica sem overhead e aparece como economia. Calculado depois da receita (a POC usa o custo sem overhead).
+_ro = rec[rec.MES <= REF].groupby(['OI', 'MES'], as_index=False).VALOR.sum()
+_ro = _ro[_ro.VALOR.abs() > 0.005]
+if len(_ro):
+    real = pd.concat([real, _ro.assign(WBS='01.04.01.01', VALOR=_ro.VALOR * P['PCT_OVERHEAD'], ORIGEM='% Overhead x receita incorrida', TIPO='REAL')[['OI', 'MES', 'WBS', 'VALOR', 'ORIGEM', 'TIPO']]], ignore_index=True)
+    avisos.append(f"Overhead no incorrido: {P['PCT_OVERHEAD']:.1%} x receita incorrida = R$ {_ro.VALOR.sum() * P['PCT_OVERHEAD']:,.0f} (" + ', '.join(f"{o_} R$ {v_ * P['PCT_OVERHEAD']:,.0f}" for o_, v_ in _ro.groupby('OI').VALOR.sum().items()) + ").")
 # Overhead e contingência sobre receita futura
 rf = rec[rec.MES > REF].groupby(['OI', 'MES'], as_index=False).VALOR.sum()
 proj.append(rf.assign(WBS='01.04.01.01', VALOR=rf.VALOR * P['PCT_OVERHEAD'], ORIGEM='% Overhead x receita', QTD=rf.VALOR, UN='R$ de receita', ITEM=f"Overhead {P['PCT_OVERHEAD']:.1%} da receita"))
