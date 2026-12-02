@@ -441,7 +441,7 @@ td a,#tOIs a{color:var(--s7);text-decoration:none;font-weight:600}td a:hover{tex
   </div>
   <div class="card" data-tela="cen">
     <h2>Premissas de cenários</h2>
-    <p class="hint">Aplicadas só sobre o que falta acontecer (custo a incorrer e receita a faturar).</p>
+    <p class="hint">Aplicadas só sobre o que falta acontecer (custo projetado e receita a faturar).</p>
     <div class="tbl-wrap"><table id="tPrem"></table></div>
     <div class="regra" id="premTxt" style="margin-top:14px"></div>
   </div>
@@ -463,8 +463,8 @@ td a,#tOIs a{color:var(--s7);text-decoration:none;font-weight:600}td a:hover{tex
   
 
   <div class="card" data-tela="cur">
-    <h2>Rubricas: previsto × realizado</h2>
-    <p class="hint">Custo realizado de cada rubrica contra o que o fechamento anterior previa.</p>
+    <h2>Rubricas: previsto × incorrido</h2>
+    <p class="hint">Custo incorrido de cada rubrica contra o que o fechamento anterior previa.</p>
     <div class="filters" style="margin-bottom:10px"><label class="legend-note" for="selMes">Mês:&nbsp;</label><select id="selMes" class="icon-btn"></select></div>
     <div class="chart"><canvas id="cPvR"></canvas></div>
     <div class="tbl-wrap" style="margin-top:12px"><table id="tPvR"></table></div>
@@ -501,7 +501,7 @@ td a,#tOIs a{color:var(--s7);text-decoration:none;font-weight:600}td a:hover{tex
   </div>
 
   <div class="card" id="cardRat" data-tela="cur">
-    <h2 id="ratTtl">Rateio do 1053E: previsto × realizado</h2>
+    <h2 id="ratTtl">Rateio do 1053E: previsto × incorrido</h2>
     <p class="hint">Custo compartilhado que cada OI recebeu, comparado com a divisão pelas horas do histograma.</p>
     <div class="regra" id="ratRegra"></div>
     <div class="chart" id="ratChart"><canvas id="cRat"></canvas></div>
@@ -556,11 +556,11 @@ const GL={
  'termo.receita':['Receita reconhecida','% de avanço físico × preço global do contrato, mais aditivos e reajustes medidos.'],
  'termo.pp':['p.p.','Pontos percentuais: diferença entre dois percentuais (ex.: 18% − 15% = 3 p.p.).'],
  'cen.meta':['Meta','Custo e receita da meta aprovada (orçamento).'],
- 'cen.realizado':['Realizado','O que já aconteceu até o mês de referência: custo incorrido e receita reconhecida.'],
- 'cen.projecao':['Projeção','O que falta acontecer, do mês seguinte até o término.'],
- 'cen.atual':['Atual','Realizado + projeção, sem nenhum ajuste de cenário.'],
+ 'cen.realizado':['Incorrido','O que já aconteceu até o mês de referência: custo incorrido e receita reconhecida.'],
+ 'cen.projecao':['Projetado','O que falta acontecer, do mês seguinte até o término.'],
+ 'cen.atual':['Atual','Incorrido + projetado, sem nenhum ajuste de cenário.'],
  'cen.provavel':['Provável','Média PERT: (otimista + 4 × atual + pessimista) ÷ 6.'],
- 'cen.pessimista':['Pessimista','Atual com os % de cenário pessimista aplicados só sobre o que falta (custo a incorrer e receita a faturar).'],
+ 'cen.pessimista':['Pessimista','Atual com os % de cenário pessimista aplicados só sobre o que falta (custo projetado e receita a faturar).'],
  'cen.otimista':['Otimista','Atual com os % de cenário otimista aplicados só sobre o que falta.'],
  'col.ult3':['Últ. 3 meses','Média mensal do incorrido nos 3 últimos meses fechados. Serve de régua para a projeção.'],
  'col.recebido':['Recebido do compartilhado','Parte do custo da OI1053E que vem para esta OI pelo rateio das horas previstas no histograma.'],
@@ -575,7 +575,7 @@ const H2I={'Radar':['h2.radar','Mesma grade da Radar do ACP: até o mês de refe
  'Composição da receita':['h2.rec','Contrato (preço global), PPU, aditivos, reajustes e eventual; quanto já foi reconhecido.'],'Curva acumulada':['h2.curva','Custo e receita acumulados. A distância entre as linhas é a margem acumulada; a linha cinza é o custo meta.'],
  'HH: real × histograma':['h2.hh','Horas trabalhadas (folha) contra as horas previstas no histograma.'],'Custo de pessoal por HH (R$/HH)':['h2.rshh','Custo de pessoal ÷ horas. Orçado vem da MC de cada OI.'],
  'Avanço físico × custo':['h2.avanco','% do custo já incorrido contra % do avanço físico. Custo à frente do avanço indica risco de estouro.'],
- 'De onde vem a projeção':['h2.origem','Cada premissa que forma o custo projetado, com quantidade, preço e período.'],'Rubricas: previsto × realizado':['h2.prevreal','Custo realizado de cada rubrica contra o que o fechamento anterior previa.']};
+ 'De onde vem a projeção':['h2.origem','Cada premissa que forma o custo projetado, com quantidade, preço e período.'],'Rubricas: previsto × incorrido':['h2.prevreal','Custo incorrido de cada rubrica contra o que o fechamento anterior previa.']};
 const GLD={};
 const ii=(id,tit,txt)=>{if(tit!=null)GLD[id]=[tit,txt];return `<button type="button" class="ii" data-g="${id}" aria-label="O que é ${String((GLD[id]||GL[id]||[''])[0]).replace(/"/g,'&quot;')}" aria-expanded="false">i</button>`};
 const gEsc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -670,7 +670,7 @@ const res=()=>SEL==='CONSOLIDADO'&&!consTodas()?consAgreg(sel()):D.resumo.find(r
 
 function hhLin(r){const f=v=>v?'R$ '+fmt2.format(v):'–';
   const dv=(a,b)=>a&&b?' <span class="'+(a<=b?'pos':'neg')+'">('+(a<=b?'':'+')+((a/b-1)*100).toFixed(0)+'%)</span>':'';
-  return '<table class="hhk"><tr><td>Orçado</td><td>'+f(r.RS_HH_ORCADO)+'</td></tr><tr><td>Realizado</td><td>'+f(r.RS_HH_REAL_ULT)+dv(r.RS_HH_REAL_ULT,r.RS_HH_ORCADO)+'</td></tr><tr><td>Projetado</td><td>'+f(r.RS_HH_PROJ)+dv(r.RS_HH_PROJ,r.RS_HH_ORCADO)+'</td></tr></table>'}
+  return '<table class="hhk"><tr><td>Orçado</td><td>'+f(r.RS_HH_ORCADO)+'</td></tr><tr><td>Incorrido</td><td>'+f(r.RS_HH_REAL_ULT)+dv(r.RS_HH_REAL_ULT,r.RS_HH_ORCADO)+'</td></tr><tr><td>Projetado</td><td>'+f(r.RS_HH_PROJ)+dv(r.RS_HH_PROJ,r.RS_HH_ORCADO)+'</td></tr></table>'}
 function kpis(){
   const r=res();const ct=D.contratos.find(c=>c.OI===SEL);
   {const t=document.getElementById('ttl'),x=SEL==='CONSOLIDADO'&&!consTodas()?sel().map(o=>o.replace('OI','')).join(', '):'';
@@ -686,8 +686,8 @@ function kpis(){
     ['Custo no término (EAC)',M(r.CUSTO_EAC),'Meta '+M(r.CUSTO_META),'EAC = custo total estimado no término (incorrido + projetado).'],
     ['Margem no término',P(r.MARGEM_EAC),isNaN(dm)?'Sem meta':'<span class="'+(dm>=0?'pos':'neg')+'">'+(dm>=0?'▲ ':'▼ ')+(Math.abs(dm*100)).toFixed(1).replace('.',',')+' p.p.</span> vs meta '+P(r.MARGEM_META),'(Receita − custo) ÷ receita no término.'],
     ['Custo incorrido',M(r.CUSTO_INCORRIDO),r.CUSTO_EAC?P(r.CUSTO_INCORRIDO/r.CUSTO_EAC)+' do EAC':'','Já lançado no Razão até '+mesLbl(D.ref)+'.'],
-    ['Custo de pessoal por hora',r.RS_HH_REAL_ULT?'R$ '+fmt2.format(r.RS_HH_REAL_ULT):'–',hhLin(r),'Valor grande: realizado dos últimos '+(D.n_idx||3)+' meses. Orçado = MC ('+(r.OIS_ORCADAS?r.OIS_ORCADAS.replace(/OI/g,'').replace(/,/g,', '):'sem MC')+').'],
-    ['Risco no custo de pessoal',M(r.AJUSTE_INDICE_HH),r.AJUSTE_INDICE_HH>0?'<span class="neg">projeção abaixo do realizado</span>':'<span class="pos">projeção cobre o realizado</span>','Quanto o pessoal que falta custaria a mais se mantiver o R$/HH realizado.'],
+    ['Custo de pessoal por hora',r.RS_HH_REAL_ULT?'R$ '+fmt2.format(r.RS_HH_REAL_ULT):'–',hhLin(r),'Valor grande: incorrido dos últimos '+(D.n_idx||3)+' meses. Orçado = MC ('+(r.OIS_ORCADAS?r.OIS_ORCADAS.replace(/OI/g,'').replace(/,/g,', '):'sem MC')+').'],
+    ['Risco no custo de pessoal',M(r.AJUSTE_INDICE_HH),r.AJUSTE_INDICE_HH>0?'<span class="neg">projetado abaixo do incorrido</span>':'<span class="pos">projetado cobre o incorrido</span>','Quanto o pessoal que falta custaria a mais se mantiver o R$/HH incorrido.'],
   ];
   document.getElementById('kpis').innerHTML=k.map((x,j)=>`<div class="kpi"><div class="l">${x[0]}${ii('kpi.'+['receita','eac','margem','incorrido','rshh','risco'][j],x[0],String(x[3]).replace(/<[^>]+>/g,''))}</div><div class="v">${x[1]}</div><div class="d">${x[2]}</div></div>`).join('');
 }
@@ -760,7 +760,7 @@ function mensal(){
   const iRef=ms.indexOf(D.ref);
   const cut=(arr,real)=>arr.map((v,i)=>iRef<0?(real?v:null):(real?(i<=iRef?v:null):(i>=iRef?v:null)));
   mk('cAcum',{type:'line',data:{labels:L,datasets:[
-    {label:'Custo realizado',data:cut(ac,1),borderColor:css('--s1'),borderWidth:2,pointRadius:0},
+    {label:'Custo incorrido',data:cut(ac,1),borderColor:css('--s1'),borderWidth:2,pointRadius:0},
     {label:'Custo projetado',data:cut(ac,0),ponte:iRef,borderColor:css('--s1'),borderWidth:2,pointRadius:0,borderDash:[5,4],fim:'Custo no término'},
     {label:'Receita reconhecida',data:cut(ar,1),borderColor:css('--s2'),borderWidth:2,pointRadius:0},
     {label:'Receita a reconhecer',data:cut(ar,0),ponte:iRef,borderColor:css('--s2'),borderWidth:2,pointRadius:0,borderDash:[5,4],fim:'Receita no término'},
@@ -784,9 +784,9 @@ function hh(){
   document.getElementById('hintRS').textContent='Custo de pessoal por hora trabalhada. A linha cinza é a média dos últimos 3 meses.';
   const rsR=m=>by[m]?.hr>0?by[m].vr/by[m].hr:null;
   mk('cRS',{type:'line',data:{labels:L,datasets:[
-    {label:'R$/HH realizado',data:ms.map(m=>m<=D.ref&&by[m]?.hr>0?by[m].vr/by[m].hr:null),borderColor:css('--s1'),borderWidth:2,pointRadius:0},
+    {label:'R$/HH incorrido',data:ms.map(m=>m<=D.ref&&by[m]?.hr>0?by[m].vr/by[m].hr:null),borderColor:css('--s1'),borderWidth:2,pointRadius:0},
     {label:'R$/HH projetado',ponte:ms.indexOf(D.ref),data:ms.map(m=>m===D.ref?rsR(m):(m>D.ref&&by[m]?.hp>0?by[m].vp/by[m].hp:null)),borderColor:css('--s1'),borderWidth:2,pointRadius:0,borderDash:[5,4]},
-    {label:'Média realizada (últimos meses)',data:ms.map(()=>r.RS_HH_REAL_ULT),borderColor:css('--s4'),borderWidth:1,pointRadius:0,tension:0}]},
+    {label:'Média incorrida (últimos meses)',data:ms.map(()=>r.RS_HH_REAL_ULT),borderColor:css('--s4'),borderWidth:1,pointRadius:0,tension:0}]},
     options:{scales:{y:{ticks:{callback:v=>'R$ '+fmt.format(v)}}},plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': R$ '+(c.raw==null?'–':fmt2.format(c.raw))}}}}});
 }
 
@@ -866,9 +866,9 @@ function origem(){
 function rateio(){
   const card=document.getElementById('cardRat');const R_=D.rateio||[];
   if(SEL===D.oi_sh){card.hidden=true;return}card.hidden=false;
-  document.getElementById('ratTtl').textContent='Rateio do '+D.oi_sh+': previsto × realizado';
+  document.getElementById('ratTtl').textContent='Rateio do '+D.oi_sh+': previsto × incorrido';
   document.getElementById('ratRegra').innerHTML='<b>Regra do rateio do '+D.oi_sh+'</b><ol>'+
-    '<li><b>Realizado:</b> o custo do mês do '+D.oi_sh+' (equipe compartilhada, TI e administrativo do escritório) é zerado por NDs internas, rateado por pessoa-mês: conta-se quem recebeu no mês, cada pessoa na OI da sua vaga no histograma, e cada OI recebe a sua proporção.</li>'+
+    '<li><b>Incorrido:</b> o custo do mês do '+D.oi_sh+' (equipe compartilhada, TI e administrativo do escritório) é zerado por NDs internas, rateado por pessoa-mês: conta-se quem recebeu no mês, cada pessoa na OI da sua vaga no histograma, e cada OI recebe a sua proporção.</li>'+
     '<li><b>Pela chave HH:</b> referência de conferência. É o custo do mês do '+D.oi_sh+' dividido pela participação de cada OI nas horas previstas no histograma naquele mês.</li>'+
     '<li><b>Projetado:</b> o custo futuro do '+D.oi_sh+' é distribuído todo mês pela participação de cada OI nas horas previstas no histograma.</li>'+
     '<li><b>Previsão anterior:</b> o que o fechamento passado projetava de rateio para o mês.</li></ol>';
@@ -877,7 +877,7 @@ function rateio(){
   if(SEL==='CONSOLIDADO'){
     cw.hidden=true;const by={};
     R_.forEach(r=>{const o=by[r.OI]||(by[r.OI]={nd:0,ch:0,pv:0,npv:0,ndp:0});o.nd+=r.ND_REAL||0;o.ch+=r.CHAVE_HH||0;if(r.PREVISTO!=null){o.pv+=r.PREVISTO;o.ndp+=r.ND_REAL||0;o.npv++}});
-    let s='<tr><th>OI</th><th>Rateio realizado (acum.)</th><th>Pela chave HH</th><th>Realizado − chave</th><th>Previsão anterior</th><th>Realizado − previsão</th></tr>';const T={nd:0,ch:0,pv:0};
+    let s='<tr><th>OI</th><th>Rateio incorrido (acum.)</th><th>Pela chave HH</th><th>Incorrido − chave</th><th>Previsão anterior</th><th>Incorrido − previsão</th></tr>';const T={nd:0,ch:0,pv:0};
     Object.entries(by).forEach(([oi,o])=>{T.nd+=o.nd;T.ch+=o.ch;T.pv+=o.pv;const d=o.nd-o.ch;
       s+=`<tr><td>${oi}</td><td>${R(o.nd)}</td><td>${R(o.ch)}</td><td class="${d>0?'neg':'pos'}">${R(d)}</td><td>${o.npv?R(o.pv):'–'}</td><td class="${o.ndp-o.pv>0?'neg':'pos'}">${o.npv?R(o.ndp-o.pv):'–'}</td></tr>`});
     s+=`<tr class="tot"><td>Total</td><td>${R(T.nd)}</td><td>${R(T.ch)}</td><td>${R(T.nd-T.ch)}</td><td>${temPrev?R(T.pv):'–'}</td><td></td></tr>`;
@@ -886,11 +886,11 @@ function rateio(){
   cw.hidden=false;const rs=R_.filter(r=>r.OI===SEL).sort((a,b)=>a.MES<b.MES?-1:1);
   if(!rs.length){cw.hidden=true;tbl.innerHTML='<tr><td class="empty">Sem rateio do '+D.oi_sh+' para '+SEL+'.</td></tr>';return}
   mk('cRat',{type:'bar',data:{labels:rs.map(r=>mesLbl(r.MES)),datasets:[
-    {label:'Rateio realizado',data:rs.map(r=>r.ND_REAL),backgroundColor:css('--s1'),borderRadius:4},
+    {label:'Rateio incorrido',data:rs.map(r=>r.ND_REAL),backgroundColor:css('--s1'),borderRadius:4},
     {type:'line',label:'Pela chave HH',data:rs.map(r=>r.CHAVE_HH),borderColor:css('--s2'),borderWidth:2,pointRadius:0},
     ...(temPrev?[{type:'line',label:'Previsão anterior',data:rs.map(r=>r.PREVISTO),borderColor:css('--s7'),borderWidth:2,borderDash:[5,4],pointRadius:0}]:[])]},
     options:{scales:{y:{ticks:{callback:v=>M(v)}}},plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': R$ '+R(c.raw)}}}}});
-  let s='<tr><th>Mês</th><th>Rateio realizado</th><th>Pela chave HH</th><th>Realizado − chave</th><th>Previsão anterior</th><th>Realizado − previsão</th></tr>';let a=0,b=0;
+  let s='<tr><th>Mês</th><th>Rateio incorrido</th><th>Pela chave HH</th><th>Incorrido − chave</th><th>Previsão anterior</th><th>Incorrido − previsão</th></tr>';let a=0,b=0;
   rs.forEach(r=>{a+=r.ND_REAL||0;b+=r.CHAVE_HH||0;s+=`<tr><td>${mesLbl(r.MES)}</td><td>${R(r.ND_REAL)}</td><td>${R(r.CHAVE_HH)}</td><td class="${r.DIF_ND_x_CHAVE>0?'neg':'pos'}">${R(r.DIF_ND_x_CHAVE)}</td><td>${R(r.PREVISTO)}</td><td>${R(r.DIF_ND_x_PREVISTO)}</td></tr>`});
   s+=`<tr class="tot"><td>Acumulado</td><td>${R(a)}</td><td>${R(b)}</td><td>${R(a-b)}</td><td></td><td></td></tr>`;tbl.innerHTML=s;
 }
@@ -920,7 +920,7 @@ function prevReal(){
   const add=(w,k,v)=>{if(v==null)return;const sg=w.split('.');for(let n=1;n<=sg.length;n++){const key=sg.slice(0,n).join('.');const o=agg[key]||(agg[key]={r:0,p:0,np:0,rs:0,h:0});o[k]+=v;if(k==='p')o.np++}};
   fr.forEach(r=>{add(r.WBS,'r',r.REAL);if(r.PREV_ANTERIOR!=null)add(r.WBS,'p',r.PREV_ANTERIOR);if(!r.RATEIO&&/^01\.01\.0[12]/.test(r.WBS)){add(r.WBS,'rs',r.REAL);add(r.WBS,'h',r.PREV_HISTOGRAMA)}});
   const keys=Object.keys(agg).sort();
-  let t='<tr><th>Rubrica</th><th>Realizado</th><th>Previsão anterior</th><th>Real − prev.</th><th>Desvio %</th><th>Sal.+enc. real s/ rateio</th><th>Sal.+enc. histograma</th><th>Real − hist.</th></tr>';
+  let t='<tr><th>Rubrica</th><th>Incorrido</th><th>Previsão anterior</th><th>Real − prev.</th><th>Desvio %</th><th>Sal.+enc. real s/ rateio</th><th>Sal.+enc. histograma</th><th>Real − hist.</th></tr>';
   keys.forEach(k=>{const o=agg[k];const n=k.split('.').length;if(Math.abs(o.r)+Math.abs(o.p)+Math.abs(o.h)<1)return;
     const hasP=o.np>0,isP=(k==='01'||/^01\.01(\.0[12])?/.test(k))&&o.h!==0;const dp=o.r-o.p,dh=o.rs-o.h;const par=k.split('.').slice(0,-1).join('.');const kids=keys.some(z=>z.startsWith(k+'.'));
     t+=`<tr class="${n===1?'tot':'n'+n}" data-k="${k}" data-p="${n>2?par:''}" ${n>2?'hidden':''}><td class="${kids&&n>1?'tog':''}">${k==='01'?'01 CUSTO TOTAL'+(SEL===D.oi_sh?' (líquido: já descontadas as NDs enviadas às obras)':''):k+' '+(desc[k]||'')}</td><td>${R(o.r)}</td><td>${hasP?R(o.p):'–'}</td>
@@ -1035,7 +1035,7 @@ function cenarios(){
   const nm={meta:'Meta',at:'Atual',pv:'Provável',P:'Pessimista',O:'Otimista'};
   const cell=(o,c,cls,t)=>{const v=o[c];const dr=t&&nm[c]?` class="drill" data-t="${t}" data-c="${c}"`:'';return `<td${dr}${cls?' class="'+cls+'"':''}>${v==null?'–':(dr?'<span>'+R(v)+'</span>':R(v))}</td>`};
   const pc=(o,c)=>`<td>${o[c]==null?'–':P(o[c])}</td>`;
-  let h='<thead><tr><th rowspan="2"></th><th rowspan="2">Meta'+ii('cen.meta')+'</th><th>Realizado'+ii('cen.realizado')+'</th><th rowspan="2">Projeção'+ii('cen.projecao')+'</th><th colspan="4" class="grp">Estimativa no Término</th></tr><tr><th>Atual</th><th>Atual'+ii('cen.atual')+'</th><th>Provável'+ii('cen.provavel')+'</th><th>Pessimista'+ii('cen.pessimista')+'</th><th>Otimista'+ii('cen.otimista')+'</th></tr></thead><tbody>';
+  let h='<thead><tr><th rowspan="2"></th><th rowspan="2">Meta'+ii('cen.meta')+'</th><th rowspan="2">Incorrido'+ii('cen.realizado')+'</th><th rowspan="2">Projetado'+ii('cen.projecao')+'</th><th colspan="4" class="grp">Estimativa no Término</th></tr><tr><th>Atual'+ii('cen.atual')+'</th><th>Provável'+ii('cen.provavel')+'</th><th>Pessimista'+ii('cen.pessimista')+'</th><th>Otimista'+ii('cen.otimista')+'</th></tr></thead><tbody>';
   recs.forEach(g=>{const o=L['r:'+g];h+=`<tr><td class="rl">${g==='Contrato (preço global)'?'RECEITA (contrato – preço global)':g}</td>${C.map(c=>cell(o,c)).join('')}</tr>`});
   h+=`<tr class="st"><td class="rl">Receita Total</td>${C.map(c=>cell(RT,c,'','r')).join('')}</tr>`;
   h+=`<tr class="sp"><td colspan="8"></td></tr><tr class="st"><td class="rl">Custo Direto Total (01.01 + 01.02 + 01.03)</td>${C.map(c=>cell(CD,c,'','c')).join('')}</tr>`;
@@ -1067,15 +1067,15 @@ function cenarios(){
   const fx=(D.faixas||[]).filter(x=>sel().includes(x.OI)&&x.OI!==D.oi_sh),fxs=fx.length?fx:(D.faixas||[]);
   const pf=v=>(v>0?'+':v<0?'−':'')+Math.abs(v*100).toFixed(0)+'%',rng=k=>{const v=fxs.map(x=>x[k]);const a=Math.min(...v),b=Math.max(...v);return pf(a)===pf(b)?pf(a):pf(a)+' a '+pf(b)};
   const cn=n=>(D.cenarios||[]).find(x=>x.CENARIO===n)||{};const medido=fxs.some(x=>/erro/.test(x.PES_BASE+x.OUT_BASE));
-  document.getElementById('tPrem').innerHTML='<tr><th>Cenário</th><th>% custo a incorrer (pessoal)</th><th>% custo a incorrer (demais)</th><th>% receita a faturar</th><th style="text-align:left">Critério</th></tr>'+
+  document.getElementById('tPrem').innerHTML='<tr><th>Cenário</th><th>% custo projetado (pessoal)</th><th>% custo projetado (demais)</th><th>% receita a faturar</th><th style="text-align:left">Critério</th></tr>'+
     `<tr><td>Pessimista</td><td>${rng('PES_P')}</td><td>${rng('OUT_P')}</td><td>${pf(cn('Pessimista').PCT_RECEITA_A_FATURAR||0)}</td><td style="text-align:left;white-space:normal">AACE RP 18R-97 (Classe 1-2, projeto em execução): faixa +10% a +15% no custo. Definido pela diretoria (mesma premissa do ACP).</td></tr>`+
     `<tr><td>Otimista</td><td>${rng('PES_O')}</td><td>${rng('OUT_O')}</td><td>${pf(cn('Otimista').PCT_RECEITA_A_FATURAR||0)}</td><td style="text-align:left;white-space:normal">AACE RP 18R-97 (Classe 1-2): faixa −5% a −10% no custo. Definido pela diretoria (mesma premissa do ACP).</td></tr>`+
     `<tr><td>Provável</td><td colspan="3">calculado</td><td style="text-align:left;white-space:normal">Método PERT (PMBOK): (Otimista + 4 × Atual + Pessimista) ÷ 6.</td></tr>`;
   document.getElementById('premTxt').innerHTML='<b>Como os cenários são calculados</b><ol>'+
-    '<li>Os percentuais valem só para o que <b>ainda vai acontecer</b>: custo a incorrer e receita a faturar. O que já foi incorrido e faturado entra igual em todos os cenários.</li>'+
+    '<li>Os percentuais valem só para o que <b>ainda vai acontecer</b>: custo projetado e receita a faturar. O que já foi incorrido e faturado entra igual em todos os cenários.</li>'+
     '<li><b>Por que não o pior/melhor custo por hora:</b> meses com PLR, bônus ou NFs de dois meses juntas inflam o R$/HH e fariam o pessimista refletir um evento pontual, não o risco do contrato.</li>'+
     '<li><b>Hoje:</b> faixa da AACE RP 18R-97 para estimativas Classe 1-2 (projeto em execução), a mesma já aprovada pela diretoria no ACP.</li>'+
-    '<li><b>A partir de 3 fechamentos com previsão gravada:</b> cada OI passa a usar o próprio erro de previsão (realizado ÷ previsto − 1, mês a mês), separado em pessoal e demais custos. Pessimista = percentil 80 dos erros; otimista = percentil 20; limite de ±50%. Meses marcados como não recorrentes (bônus, PLR) ficam fora da medição. Situação atual: '+(medido?'já há OIs usando o erro medido.':'nenhuma OI tem 3 meses de previsão gravada ainda.')+'</li>'+
+    '<li><b>A partir de 3 fechamentos com previsão gravada:</b> cada OI passa a usar o próprio erro de previsão (incorrido ÷ previsto − 1, mês a mês), separado em pessoal e demais custos. Pessimista = percentil 80 dos erros; otimista = percentil 20; limite de ±50%. Meses marcados como não recorrentes (bônus, PLR) ficam fora da medição. Situação atual: '+(medido?'já há OIs usando o erro medido.':'nenhuma OI tem 3 meses de previsão gravada ainda.')+'</li>'+
     '<li>Receita eventual: quando marcada, entra igual em todos os cenários, junto com o seu custo.</li></ol>';
 }
 function alturaCen(){}
@@ -1122,7 +1122,7 @@ function radar(){
   const t=document.getElementById('tRadar');t.innerHTML=h+'</tbody>';
   t.querySelectorAll('td.lk').forEach(td=>td.onclick=()=>{const k=td.parentElement.dataset.k;abreLanc(k,td.dataset.m)});
   t.querySelectorAll('td.tog').forEach(td=>td.onclick=()=>{const k=td.parentElement.dataset.k;if(RADAR_ABERTO.has(k)){[...RADAR_ABERTO].forEach(z=>{if(z===k||z.startsWith(k+'.'))RADAR_ABERTO.delete(z)})}else RADAR_ABERTO.add(k);radar()});
-  document.getElementById('radarSub').textContent=`${SEL==='CONSOLIDADO'?(consTodas()?'Consolidado das OIs (sem o rateio interno do '+D.oi_sh+', que se anula)':'Consolidado de '+sel().join(', ')+' (cada obra com a ND que recebe do '+D.oi_sh+')'):SEL} · meses até ${mesLbl(ref)} = realizado; depois = projetado · valores em R$. Clique no código da rubrica (nível 3) para abrir o detalhe.`;
+  document.getElementById('radarSub').textContent=`${SEL==='CONSOLIDADO'?(consTodas()?'Consolidado das OIs (sem o rateio interno do '+D.oi_sh+', que se anula)':'Consolidado de '+sel().join(', ')+' (cada obra com a ND que recebe do '+D.oi_sh+')'):SEL} · meses até ${mesLbl(ref)} = incorrido; depois = projetado · valores em R$. Clique no código da rubrica (nível 3) para abrir o detalhe.`;
 }
 // ---------- Histograma (aba HH do ACP) ----------
 let HIST_ABERTO=new Set();
@@ -1689,7 +1689,7 @@ function exportarExcel(){
   const ref=mesLbl(D.ref),titulo='Resultado da Engenharia – fechamento '+ref,sub='Gerado em '+D.gerado+' · Receita eventual '+(EV?'INCLUÍDA':'não incluída')+' · Valores em R$';
   const ordem=[...D.ois,'CONSOLIDADO'];const rs=ordem.map(o=>o==='CONSOLIDADO'&&!consTodas()?consAgreg(CSEL):D.resumo.find(r=>r.OI===o)).filter(Boolean);
   const mg=(r,s)=>r['RECEITA_'+s]?(r['RECEITA_'+s]-r['CUSTO_'+s])/r['RECEITA_'+s]:null;
-  const radarR={name:'Resumo por OI',titulo,sub,cols:[['OI','t',14],['Contrato (ACP)','n'],['PPU sob demanda','n'],['Receita reconhecida','n'],['Receita a reconhecer','n'],['Receita no término','n'],['Custo meta','n'],['Custo incorrido','n'],['Custo projetado','n'],['Custo no término (EAC)','n'],['Resultado no término','n'],['Margem no término','p',11],['Margem meta','p',11],['Margem provável','p',11],['Margem pessimista','p',11],['Margem otimista','p',11],['Avanço físico real','p',11],['HH realizado','n'],['HH a realizar','n'],['HH orçado (MC)','n'],['R$/HH orçado','d',11],['R$/HH realizado (últ. meses)','d',11],['R$/HH projetado','d',11]],
+  const radarR={name:'Resumo por OI',titulo,sub,cols:[['OI','t',14],['Contrato (ACP)','n'],['PPU sob demanda','n'],['Receita reconhecida','n'],['Receita a reconhecer','n'],['Receita no término','n'],['Custo meta','n'],['Custo incorrido','n'],['Custo projetado','n'],['Custo no término (EAC)','n'],['Resultado no término','n'],['Margem no término','p',11],['Margem meta','p',11],['Margem provável','p',11],['Margem pessimista','p',11],['Margem otimista','p',11],['Avanço físico real','p',11],['HH incorrido','n'],['HH projetado','n'],['HH orçado (MC)','n'],['R$/HH orçado','d',11],['R$/HH incorrido (últ. meses)','d',11],['R$/HH projetado','d',11]],
     rows:rs.map(r=>({b:r.OI==='CONSOLIDADO',c:[r.OI==='CONSOLIDADO'?'Consolidado':r.OI,r.RECEITA_CONTRATO,r.RECEITA_PPU||null,r.RECEITA_REAL,r.RECEITA_EAC-r.RECEITA_REAL,r.RECEITA_EAC,r.CUSTO_META||null,r.CUSTO_INCORRIDO,r.CUSTO_PROJ,r.CUSTO_EAC,r.RECEITA_EAC-r.CUSTO_EAC,mg(r,'EAC'),r.MARGEM_META,mg(r,'PROVAVEL'),mg(r,'PESSIMISTA'),mg(r,'OTIMISTA'),r.AVANCO_REAL,r.HH_REAL,r.HH_PROJ,r.HH_ORCADO||null,r.RS_HH_ORCADO,r.RS_HH_REAL_ULT,r.RS_HH_PROJ]}))};
   const cens=[['Meta','RECEITA_CONTRATO','CUSTO_META'],['Atual','RECEITA_EAC','CUSTO_EAC'],['Provável','RECEITA_PROVAVEL','CUSTO_PROVAVEL'],['Pessimista','RECEITA_PESSIMISTA','CUSTO_PESSIMISTA'],['Otimista','RECEITA_OTIMISTA','CUSTO_OTIMISTA'],['Índice HH','RECEITA_EAC','CUSTO_INDICE_HH'],['Avanço físico','RECEITA_EAC','CUSTO_AVANCO']];
   const cen={name:'Cenários',titulo:'Margem por cenário – '+ref,sub,cols:[['OI','t',14],['Cenário','t',16],['Receita','n'],['Custo','n'],['Resultado','n'],['Margem','p',11]],rows:[]};
@@ -1707,11 +1707,11 @@ function exportarExcel(){
   D.custo.forEach(c=>{const o=gm(c.OI,c.MES);if(c.TIPO==='REAL')o.ci+=c.VALOR;else o.cp+=c.VALOR});
   D.receita.forEach(x=>{gm(x.OI,x.MES).r+=x.VALOR});
   const sh=new Set();D.hh.forEach(h=>{const o=gm(h.OI,h.MES);if(h.TIPO==='REAL')o.hr+=h.HH;else o.hp+=h.HH;const k=h.OI+h.MES;if(h.HH_HISTOGRAMA!=null&&!sh.has(k)){sh.add(k);o.hh=(o.hh||0)+h.HH_HISTOGRAMA}});
-  const mensal={name:'Mensal',titulo:'Custo, receita e HH por mês – '+ref,sub:sub+' · Até '+ref+' = realizado; depois = projetado.',cols:[['OI','t',14],['Mês','m',10],['Situação','t',12],['Custo incorrido','n'],['Custo projetado','n'],['Receita','n'],['HH real','n'],['HH projetado','n'],['HH histograma','n']],
-    rows:Object.values(mm).filter(o=>Math.abs(o.ci)+Math.abs(o.cp)+Math.abs(o.r)+o.hr+o.hp+(o.hh||0)>0.5).sort((a,b)=>(a.oi+a.m)<(b.oi+b.m)?-1:1).map(o=>[o.oi,xlMes(o.m),o.m<=D.ref?'Realizado':'Projetado',o.ci||null,o.cp||null,o.r||null,o.hr||null,o.hp||null,o.hh])};
+  const mensal={name:'Mensal',titulo:'Custo, receita e HH por mês – '+ref,sub:sub+' · Até '+ref+' = incorrido; depois = projetado.',cols:[['OI','t',14],['Mês','m',10],['Situação','t',12],['Custo incorrido','n'],['Custo projetado','n'],['Receita','n'],['HH real','n'],['HH projetado','n'],['HH histograma','n']],
+    rows:Object.values(mm).filter(o=>Math.abs(o.ci)+Math.abs(o.cp)+Math.abs(o.r)+o.hr+o.hp+(o.hh||0)>0.5).sort((a,b)=>(a.oi+a.m)<(b.oi+b.m)?-1:1).map(o=>[o.oi,xlMes(o.m),o.m<=D.ref?'Incorrido':'Projetado',o.ci||null,o.cp||null,o.r||null,o.hr||null,o.hp||null,o.hh])};
   const proj={name:'Projeção',titulo:'De onde vem a projeção – '+ref,sub,cols:[['OI','t',14],['Origem','t',34],['Item','t',44],['Quantidade','d',12],['Unidade','t',12],['Valor','n'],['Início','m',10],['Fim','m',10]],
     rows:(D.comp||[]).slice().sort((a,b)=>(a.OI+a.ORIGEM+a.ITEM)<(b.OI+b.ORIGEM+b.ITEM)?-1:1).map(c=>[c.OI,c.ORIGEM,c.ITEM,c.QTD,c.UN,c.VALOR,xlMes(c.INI),xlMes(c.FIM)])};
-  const rat={name:'Rateio '+D.oi_sh,titulo:'Rateio do '+D.oi_sh+': previsto × realizado – '+ref,sub:'Realizado = NDs internas (pessoa-mês). Chave HH = custo do mês do '+D.oi_sh+' × participação da OI nas horas do histograma.',cols:[['OI','t',14],['Mês','m',10],['Rateio realizado','n'],['Pela chave HH','n'],['Realizado − chave','n'],['Previsão anterior','n'],['Realizado − previsão','n']],
+  const rat={name:'Rateio '+D.oi_sh,titulo:'Rateio do '+D.oi_sh+': previsto × incorrido – '+ref,sub:'Incorrido = NDs internas (pessoa-mês). Chave HH = custo do mês do '+D.oi_sh+' × participação da OI nas horas do histograma.',cols:[['OI','t',14],['Mês','m',10],['Rateio incorrido','n'],['Pela chave HH','n'],['Incorrido − chave','n'],['Previsão anterior','n'],['Incorrido − previsão','n']],
     rows:(D.rateio||[]).map(r=>[r.OI,xlMes(r.MES),r.ND_REAL,r.CHAVE_HH,r.DIF_ND_x_CHAVE,r.PREVISTO,r.DIF_ND_x_PREVISTO])};
   const domSheet=(nome,id,tit,nt)=>{const t=document.getElementById(id);if(!t)return null;const trs=[...t.querySelectorAll('tr')];
     const num=x=>{const s=x.replace(/\s/g,'').replace(/^[+−-]?$/,'');if(!s)return null;const neg=/^[−-]/.test(s);const pct=s.endsWith('%');const v=parseFloat(s.replace(/[−-]/,'').replace(/%$/,'').replace(/\./g,'').replace(',','.'));if(isNaN(v)||/[a-zA-Z]/.test(s))return x.trim();return pct?{v:(neg?-v:v)/100,f:'p'}:(neg?-v:v)};
