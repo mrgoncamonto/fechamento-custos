@@ -1055,7 +1055,7 @@ function fluxo(){
   const ach=re=>FC.lin.find(l=>re.test(l.rot));const saldo=ach(/^saldo/i),ent=ach(/^entradas/i),sai=ach(/^sa[ií]das/i);
   const ult=a=>{for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return a[i];return null};const fut=l=>l?l.v.slice(1).reduce((s,v)=>s+(v||0),0):null;
   const k=[['Saldo de caixa até '+lab[0].replace('Até ',''),saldo?M(saldo.v[0]):'–','acumulado na planilha'],['Saldo no fim do fluxo',saldo?M(ult(saldo.v)):'–','último mês com valor'],
-    ['Entradas a receber',M(fut(ent)),'de '+lab[1]+' em diante'],['Saídas a pagar',M(fut(sai)),'de '+lab[1]+' em diante']];
+    ['Entradas a receber',M(fut(ent)),'de '+lab[1]+' em diante'],['Saídas a pagar',sai?M(Math.abs(fut(sai))):'–','de '+lab[1]+' em diante (na planilha vêm negativas)']];
   document.getElementById('fcKpi').innerHTML=k.map(x=>`<div class="kpi"><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="d">${x[2]}</div></div>`).join('');
   if(saldo)mk('cFC1',{type:'line',data:{labels:lab,datasets:[{label:'Saldo acumulado',data:saldo.v,borderColor:css('--s2'),backgroundColor:css('--s2'),fim:'Saldo'}]},options:{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>MC(v)||'0'}}}}});
   mk('cFC2',{type:'bar',data:{labels:lab.slice(1),datasets:[ent&&{label:'Entradas',data:ent.v.slice(1),backgroundColor:css('--s2')},sai&&{label:'Saídas',data:sai.v.slice(1),backgroundColor:css('--s1')}].filter(Boolean)},options:{scales:{y:{ticks:{callback:v=>MC(v)||'0'}}}}});
