@@ -1094,7 +1094,7 @@ function cenarios(){
 }
 function alturaCen(){}
 // ---------- Radar (formato do ACP) ----------
-let RADAR_ABERTO=new Set();
+let RADAR_ABERTO=new Set();const RADAR_EXP=new Map(); // grupo -> aberto/fechado escolhido pelo usuário
 function radar(){
   const ois=sel();const r=res();
   const ms=[...new Set([...D.custo.filter(usa).map(c=>c.MES),...D.receita.filter(x=>ois.includes(x.OI)).map(x=>x.MES),...D.hh.filter(x=>ois.includes(x.OI)).map(x=>x.MES)])].filter(Boolean).sort();
@@ -1116,27 +1116,33 @@ function radar(){
   const MESN=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
   let h='<thead><tr><th class="c0" rowspan="2">ITEM</th><th class="c1" rowspan="2">DESCRIÇÃO</th><th rowspan="2">ÍNDICE REAL</th><th rowspan="2">ÍNDICE PROJ</th><th rowspan="2">Custo Meta 0</th><th rowspan="2">TOTAL − CM0</th><th rowspan="2">INCORRIDO</th><th rowspan="2">PROJETADO</th><th rowspan="2">TOTAL</th>'+
     anos.map(([a,n])=>`<th colspan="${n}" class="ano">${a}</th>`).join('')+'</tr><tr>'+ms.map(m=>`<th class="${m<=ref?'mr':'mp'}">${MESN[+m.slice(5)-1]}</th>`).join('')+'</tr></thead><tbody>';
-  const linha=(cls,item,descr,ir,ip,meta,arr,tog,extra)=>{const I=inc(arr),Pj=prj(arr),T=I+Pj;const lk=ADMIN&&D.lanc&&extra&&/data-k=/.test(extra);
+  const linha=(cls,item,descr,ir,ip,meta,arr,tog,extra)=>{const I=inc(arr),Pj=prj(arr),T=I+Pj;const lk=ADMIN&&D.lanc&&extra&&/data-k="(?!RG"|REC"|CUS")/.test(extra);
     return `<tr class="${cls}"${extra||''}><td class="c0${tog?' tog'+(tog==='o'?' open':''):''}">${item}</td><td class="c1">${descr}</td><td>${f2(ir)}</td><td>${f2(ip)}</td><td>${meta==null?'-':f0(meta)}</td><td>${meta==null?'-':f0(T-meta)}</td><td${lk&&Math.abs(I)>=0.5?' class="lk" data-m="*"':''}>${f0(I)}</td><td>${f0(Pj)}</td><td>${f0(T)}</td>`+arr.map((v,i)=>`<td class="${ms[i]<=ref?'mr':'mp'}${lk&&ms[i]<=ref&&Math.abs(v)>=0.5?' lk" data-m="'+ms[i]:''}">${f0(v)}</td>`).join('')+'</tr>'};
   // HH, margem, resultado
   h+=`<tr class="hh"><td class="c0"></td><td class="c1">HH</td><td></td><td></td><td>-</td><td>-</td><td>${f0(hhR)}</td><td>${f0(hhP)}</td><td>${f0(hhR+hhP)}</td>`+HH.map((v,i)=>`<td class="${ms[i]<=ref?'mr':'mp'}">${f0(v)}</td>`).join('')+'</tr>';
   const RI=inc(recT),RP=prj(recT),CI_=inc(cusT),CP_=prj(cusT);
   h+=`<tr class="mg"><td class="c0"></td><td class="c1">MARGEM DE LUCRO</td><td></td><td></td><td>${pc(metaR?(metaR-metaC)/metaR:null)}</td><td></td><td>${pc(RI?(RI-CI_)/RI:null)}</td><td>${pc(RP?(RP-CP_)/RP:null)}</td><td>${pc(RI+RP?((RI+RP)-(CI_+CP_))/(RI+RP):null)}</td>`+res_.map((v,i)=>`<td class="${ms[i]<=ref?'mr':'mp'}">${pc(recT[i]?v/recT[i]:null)}</td>`).join('')+'</tr>';
-  h+=linha('rg','','RESULTADO GERENCIAL',null,null,metaR-metaC,res_);
+  // árvore de grupos: RG > (REC > receitas) e (CUSTOS TOTAIS > rubricas); todos recolhem/expandem
+  const PAR={};const LVK={};const aberto=k=>RADAR_EXP.has(k)?RADAR_EXP.get(k):(LVK[k]||1)<=2;
+  const visivel=k=>{let p=PAR[k];while(p){if(!aberto(p))return false;p=PAR[p]}return true};
+  const grp=(k,par,lv,filhos)=>{PAR[k]=par;LVK[k]=lv;return {tog:filhos?(aberto(k)?'o':'c'):'',ex:` data-k="${k}" data-lv="${lv}"`}};
+  const tg=(k)=>(visivel(k)?'':' hidden');
+  {const g=grp('RG',null,1,true);h+=linha('rg','','RESULTADO GERENCIAL',null,null,metaR-metaC,res_,g.tog,g.ex)}
   const nome=SEL==='CONSOLIDADO'?'CONSOLIDADO':SEL;const dsc=SEL==='CONSOLIDADO'?'Receita das obras ('+ois.filter(o=>o!==D.oi_sh).map(o=>o.replace('OI','')).join(', ')+')':((D.contratos.find(c=>c.OI===SEL)||{})['Descrição']||'');
-  h+=linha('tt',nome,dsc,null,null,metaR,recT);
-  let n=0;ordem.forEach(g=>{if(!RC[g]||RC[g].every(v=>Math.abs(v)<0.5))return;n++;const m=g==='Contrato (preço global)'?r.RECEITA_CONTRATO:g==='PPU (sob demanda)'?r.RECEITA_PPU:0;h+=linha('ri',n,g,null,null,m,RC[g])});
+  {const g=grp('REC','RG',1,true);h+=linha('tt',nome,dsc,null,null,metaR,recT,g.tog,g.ex+tg('REC'))}
+  let n=0;ordem.forEach(g=>{if(!RC[g]||RC[g].every(v=>Math.abs(v)<0.5))return;n++;const m=g==='Contrato (preço global)'?r.RECEITA_CONTRATO:g==='PPU (sob demanda)'?r.RECEITA_PPU:0;const kk='REC:'+n;grp(kk,'REC',2,false);h+=linha('ri',n,g,null,null,m,RC[g],'',` data-r="${kk}"`+tg(kk))});
   const top1=Object.keys(CW).filter(k=>k.split('.').length===1);const uno=top1.length===1&&top1[0]!=='PENDENTE'?top1[0]:null;
-  h+=linha('tt',uno||'','CUSTOS TOTAIS',hhR?CI_/hhR:null,hhP?CP_/hhP:null,metaC,cusT,'',uno?` data-k="${uno}" data-lv="1"`:'');
+  const KC=uno||'CUS';{const g=grp(KC,'RG',1,true);h+=linha('tt',uno||'','CUSTOS TOTAIS',hhR?CI_/hhR:null,hhP?CP_/hhP:null,metaC,cusT,g.tog,g.ex+tg(KC))}
   const est=D.estrutura.filter(e=>CW[e.WBS]&&CW[e.WBS].some(v=>Math.abs(v)>=0.5)||(MT[e.WBS]||0)!==0).map(e=>e.WBS);if(CW.PENDENTE)est.push('PENDENTE');
   const temFilho=k=>est.some(z=>z!==k&&z.startsWith(k+'.'));
-  est.forEach(k=>{if(k===uno)return;const lv=k==='PENDENTE'?2:k.split('.').length;const arr=CW[k]||zero();const I=inc(arr),Pj=prj(arr);const par=k.split('.').slice(0,-1).join('.');
-    const vis=lv<=3||RADAR_ABERTO.has(par);const tog=temFilho(k)&&lv>=3?(RADAR_ABERTO.has(k)?'o':'c'):'';
+  est.forEach(k=>{if(k===uno)return;const lv=k==='PENDENTE'?2:k.split('.').length;const par0=k.split('.').slice(0,-1).join('.');grp(k,k!=='PENDENTE'&&est.includes(par0)||par0===uno&&uno?par0:KC,lv,temFilho(k))});
+  est.forEach(k=>{if(k===uno)return;const lv=k==='PENDENTE'?2:k.split('.').length;const arr=CW[k]||zero();const I=inc(arr),Pj=prj(arr);
+    const vis=visivel(k);const tog=temFilho(k)?(aberto(k)?'o':'c'):'';
     h+=linha('l'+Math.min(lv,4),k,(desc[k]||(k==='PENDENTE'?'WBS pendente de classificação':k)),hhR?I/hhR:null,hhP?Pj/hhP:null,MT[k]??(lv===1&&mg?mg:null),arr,tog,` data-k="${k}" data-lv="${lv}"${vis?'':' hidden'}`)});
   if(mg)h+=`<tr class="l2"><td class="c0"></td><td class="c1">Meta global sem abertura por rubrica</td><td></td><td></td><td>${f0(mg)}</td><td></td><td></td><td></td><td></td>${ms.map(()=>'<td></td>').join('')}</tr>`;
   const t=document.getElementById('tRadar');t.innerHTML=h+'</tbody>';requestAnimationFrame(()=>congela(t,[0,1,6,7,8]));
   t.querySelectorAll('td.lk').forEach(td=>td.onclick=()=>{const k=td.parentElement.dataset.k;abreLanc(k,td.dataset.m)});
-  t.querySelectorAll('td.tog').forEach(td=>td.onclick=()=>{const k=td.parentElement.dataset.k;if(RADAR_ABERTO.has(k)){[...RADAR_ABERTO].forEach(z=>{if(z===k||z.startsWith(k+'.'))RADAR_ABERTO.delete(z)})}else RADAR_ABERTO.add(k);radar()});
+  t.querySelectorAll('td.tog').forEach(td=>td.onclick=()=>{const k=td.parentElement.dataset.k;RADAR_EXP.set(k,!aberto(k));radar()});
   document.getElementById('radarSub').textContent=`${SEL==='CONSOLIDADO'?(consTodas()?'Consolidado das OIs (sem o rateio interno do '+D.oi_sh+', que se anula)':'Consolidado de '+sel().join(', ')+' (cada obra com a ND que recebe do '+D.oi_sh+')'):SEL} · meses até ${mesLbl(ref)} = incorrido; depois = projetado · valores em R$. Clique no código da rubrica (nível 3) para abrir o detalhe.`;
 }
 // ---------- Histograma (aba HH do ACP) ----------
