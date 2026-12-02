@@ -652,7 +652,9 @@ let CSEL=(()=>{try{const v=JSON.parse(localStorage.getItem('painelEngCons')||'nu
 const consTodas=()=>D.ois.every(o=>CSEL.includes(o));
 const sel=()=>SEL==='CONSOLIDADO'?D.ois.filter(o=>CSEL.includes(o)):[SEL];
 // com todas as OIs o rateio interno do compartilhado se anula e sai; com parte delas, cada obra leva a ND que recebeu
-const usa=c=>sel().includes(c.OI)&&!(SEL==='CONSOLIDADO'&&consTodas()&&c.RATEIO);
+// Consolidado com todas as OIs: rateio interno se anula e sai (custo do compartilhado aparece na rubrica de origem).
+// Consolidado parcial: o compartilhado sai inteiro e cada obra marcada leva só a ND que recebeu (senão a saída total do 1053E ficava negativa nas NDs sem a entrada das obras desmarcadas).
+const usa=c=>sel().includes(c.OI)&&!(SEL==='CONSOLIDADO'&&(consTodas()?c.RATEIO:c.OI===D.oi_sh));
 function consAgreg(os){const rs=D.resumo.filter(r=>os.includes(r.OI));const base=D.resumo.find(r=>r.OI==='CONSOLIDADO')||rs[0]||{};const c={OI:'CONSOLIDADO',PARCIAL:true};
   Object.keys(base).forEach(k=>{if(k==='OI'||/^(MARGEM_|RS_HH_)/.test(k)||['OIS_ORCADAS','AVANCO_REAL','CUSTO_AVANCO','PARCIAL'].includes(k))return;c[k]=rs.reduce((t,r)=>t+(+r[k]||0),0)});
   c.AVANCO_REAL=null;c.CUSTO_AVANCO=null;c.MARGEM_AVANCO=null;
