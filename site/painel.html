@@ -669,7 +669,8 @@ function consAgreg(os){const rs=D.resumo.filter(r=>os.includes(r.OI));const base
   const ms=[...new Set(D.hh.filter(x=>x.TIPO==='REAL'&&x.MES<=D.ref).map(x=>x.MES))].sort().slice(-(D.n_idx||3));let v=0,h=0;
   D.hh.forEach(x=>{if(x.TIPO==='REAL'&&os.includes(x.OI)&&ms.includes(x.MES)){v+=+x.VALOR||0;h+=+x.HH||0}});c.RS_HH_REAL_ULT=h?v/h:null;
   if(os.includes(D.oi_sh)){const sh=D.resumo.find(r=>r.OI===D.oi_sh)||{};let hr=0,hp=0;hhUsa(os).forEach(x=>{if(x.OI!==D.oi_sh)return;if(x.TIPO==='REAL'&&x.MES<=D.ref)hr+=+x.HH||0;else if(x.TIPO!=='REAL'&&x.MES>D.ref)hp+=+x.HH||0});
-    c.HH_REAL=(c.HH_REAL||0)-(+sh.HH_REAL||0)+hr;c.HH_PROJ=(c.HH_PROJ||0)-(+sh.HH_PROJ||0)+hp}
+    c.HH_REAL=(c.HH_REAL||0)-(+sh.HH_REAL||0)+hr;c.HH_PROJ=(c.HH_PROJ||0)-(+sh.HH_PROJ||0)+hp;
+    const w=r=>r.OI===D.oi_sh?hp:(+r.HH_PROJ||0),tw=rs.reduce((t,r)=>t+w(r),0);c.RS_HH_PROJ=tw?rs.reduce((t,r)=>t+(+r.RS_HH_PROJ||0)*w(r),0)/tw:null}
   c.OIS_ORCADAS=rs.filter(r=>r.HH_ORCADO).map(r=>r.OI).join(',');
   ['EAC','PESSIMISTA','OTIMISTA','PROVAVEL'].forEach(k=>{const rv=c['RECEITA_'+k];c['MARGEM_'+k]=rv?(rv-c['CUSTO_'+k])/rv:null});
   c.MARGEM_INDICE_HH=c.RECEITA_EAC?(c.RECEITA_EAC-c.CUSTO_INDICE_HH)/c.RECEITA_EAC:null;
