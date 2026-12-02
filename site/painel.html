@@ -432,10 +432,16 @@ table.hist th.inc{border-right:1px solid var(--rule)}
     <div id="projBox"></div>
   </div>
   <div class="card" data-tela="fc">
-    <h2>Fluxo de Caixa</h2>
-    <div class="faixa"></div>
-    <div class="placa"><div class="sign"><span>🚧</span></div><div><h3>Em confecção</h3><p>O fluxo de caixa projetado (entradas pela medição e prazo de recebimento, saídas de pessoal, despesas diretas, subcontratados, indiretas e impostos) está sendo montado e entra nesta tela nos próximos fechamentos.</p></div></div>
-    <div class="faixa"></div>
+    <div class="hrow"><h2>Fluxo de Caixa</h2><span><button type="button" class="btnx" id="fcAbrir">Abrir planilha de fluxo…</button><input type="file" id="fcArq" accept=".xlsx,.xlsm,.xls" hidden> <button type="button" class="btnx" id="fcLimpa" hidden>Tirar planilha</button></span></div>
+    <p class="hint" id="fcHint"></p>
+    <div id="fcVazio"><div class="faixa"></div><div class="placa"><div class="sign"><span>🚧</span></div><div><h3>Em confecção</h3><p>O fluxo de caixa projetado (entradas pela medição e prazo de recebimento, saídas de pessoal, despesas diretas, subcontratados, indiretas e impostos) está sendo montado e entra nesta tela nos próximos fechamentos.</p></div></div>
+    <div class="faixa"></div></div>
+    <div id="fcBox" hidden>
+      <div class="kpis" id="fcKpi" style="margin-top:0"></div>
+      <div class="grid2" style="margin:0 0 8px"><div><h3 class="h3">Saldo de caixa acumulado</h3><div class="chart"><canvas id="cFC1"></canvas></div></div><div><h3 class="h3">Entradas × saídas por mês</h3><div class="chart"><canvas id="cFC2"></canvas></div></div></div>
+      <div class="tbl-wrap radar-wrap"><table class="acp" id="tFC"></table></div>
+      <p class="legend-note" id="fcNota" style="margin-top:10px"></p>
+    </div>
   </div>
   <div class="card" data-tela="cen">
     <h2>Estudo de Cenários</h2>
@@ -1013,7 +1019,7 @@ function render(){
   document.getElementById('evVal').textContent=ev?'('+M(ev)+')':'(nenhuma nesta visão)';
   ck.onchange=()=>{EV=ck.checked;try{localStorage.setItem('painelEngEV',EV?'1':'0')}catch(e){};render()};
   filtros();kpis();compOIs();
-  if(PG==='cen')cenarios();if(PG==='rec')recComp();if(PG==='cur'){mensal();hh();avanco();rateio()}if(PG==='cen')origem();if(PG==='radar')radar();if(PG==='hist')histograma();if(PG==='proj')telaProj();
+  if(PG==='cen')cenarios();if(PG==='rec')recComp();if(PG==='cur'){mensal();hh();avanco();rateio()}if(PG==='cen')origem();if(PG==='radar')radar();if(PG==='hist')histograma();if(PG==='fc')fluxo();if(PG==='proj')telaProj();
   ['tRecC','tOrig','tRat','tPvR'].forEach(totTopo);
   document.getElementById('avisos').innerHTML=D.avisos.length?D.avisos.map(a=>'<li>'+a+'</li>').join(''):'<li>Sem avisos.</li>';
   document.getElementById('avCnt').textContent=D.avisos.length;
@@ -1022,6 +1028,52 @@ function render(){
   document.getElementById('tDiv').innerHTML='<tr><th>Pessoa</th><th>Projeto do CC</th><th>Projeto no histograma</th><th>Vaga</th><th>Situação</th><th class="n">Custo no mês</th><th>Meses com divergência</th></tr>'+
     (dv.length?dv.map(x=>`<tr><td>${x.PESSOA}</td><td>${x.OI_CC}</td><td>${x.OI_HIST||'–'}</td><td>${x.VAGA||'–'}</td><td>${x.SITUACAO}</td><td class="n">${R(x.CUSTO)}</td><td>${x.MESES}</td></tr>`).join(''):'<tr><td colspan="7">Ninguém fora do histograma nesta visão.</td></tr>');
   document.getElementById('rodape').textContent='Monto Industrial · Custos Engenharia · Fechamento '+mesLbl(D.ref)+' · gerado em '+D.gerado+' · Fonte do incorrido: Razão contábil (TOTVS RM)';
+}
+
+// ---------- Fluxo de Caixa (planilha da Polyana, aba "FC ...") ----------
+// Prévia: a planilha é lida no próprio navegador e fica só neste computador (nada vai para o banco).
+let FC=(()=>{if(D.fc)return D.fc;try{return JSON.parse(localStorage.getItem('painelEngFC')||'null')}catch(e){return null}})();
+const FC_ABERTO=new Map();
+function fcParse(wb,arq){const sn=wb.SheetNames.find(n=>/^\s*FC/i.test(n));if(!sn)throw new Error('Não achei a aba do fluxo (nome começando com "FC").');
+  const A=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null});const ate=v=>typeof v==='string'&&/^\s*AT[ÉE](\s|$)/i.test(v);
+  const hr=A.findIndex(r=>r&&r.some(ate));if(hr<0)throw new Error('Não achei a linha dos meses (coluna "ATÉ ...").');
+  const H=A[hr];const c0=H.findIndex(ate);const ym=d=>{const x=new Date(d.getTime()+12*3600e3);return x.getUTCFullYear()+'-'+String(x.getUTCMonth()+1).padStart(2,'0')};
+  const cols=[{c:c0,ate:String(H[c0]).trim()}];for(let c=c0+1;c<H.length;c++){if(H[c] instanceof Date)cols.push({c,m:ym(H[c])});else break}
+  const titulo=(A.slice(0,hr).flat().find(v=>typeof v==='string'&&v.trim())||sn).trim();
+  const lin=[];for(let i=hr+1;i<A.length;i++){const r=A[i]||[];const rot=r[c0-1];if(typeof rot!=='string'||!rot.trim())continue;
+    const t=rot.trim();lin.push({rot:t,g:/^(saldo|mensal|entradas|sa[ií]das)\b/i.test(t),v:cols.map(k=>{const x=r[k.c];return typeof x==='number'?x:null})})}
+  return {arq,aba:sn,titulo,ate:cols[0].ate,meses:cols.slice(1).map(k=>k.m),lin,lido:new Date().toLocaleString('pt-BR')}}
+function fluxo(){
+  const abrir=document.getElementById('fcAbrir'),inp=document.getElementById('fcArq'),limpa=document.getElementById('fcLimpa');
+  abrir.onclick=()=>inp.click();
+  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;abrir.disabled=true;abrir.textContent='Lendo…';
+    try{if(!window.XLSX)await carregaJs(['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js']);
+      FC=fcParse(XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true}),f.name);try{localStorage.setItem('painelEngFC',JSON.stringify(FC))}catch(e){}}
+    catch(e){alert('Não consegui ler a planilha: '+e.message)}abrir.disabled=false;abrir.textContent='Abrir planilha de fluxo…';inp.value='';fluxo()};
+  limpa.onclick=()=>{FC=D.fc||null;try{localStorage.removeItem('painelEngFC')}catch(e){};fluxo()};
+  limpa.hidden=!FC||!!D.fc;
+  document.getElementById('fcVazio').hidden=!!FC;document.getElementById('fcBox').hidden=!FC;
+  document.getElementById('fcHint').innerHTML=FC?`Consolidado dos EPCs 8/10/11 (OI1047E, OI1049E, OI1050E), como está na planilha <b>${esc(FC.arq)}</b>, aba <b>${esc(FC.aba)}</b>. <b>Prévia para validação:</b> a planilha fica só neste navegador, não foi publicada.`:'Abra a planilha de fluxo de caixa (a aba "FC ..." é lida). Ela fica só neste navegador até ser validada e publicada.';
+  if(!FC)return;
+  const ms=FC.meses,lab=[FC.ate.replace(/^AT[ÉE]\s*/i,'Até ').replace(/(\d{2})\/(\d{4})/,(x,a,b)=>mesLbl(b+'-'+a)),...ms.map(mesLbl)];
+  const ach=re=>FC.lin.find(l=>re.test(l.rot));const saldo=ach(/^saldo/i),ent=ach(/^entradas/i),sai=ach(/^sa[ií]das/i);
+  const ult=a=>{for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return a[i];return null};const fut=l=>l?l.v.slice(1).reduce((s,v)=>s+(v||0),0):null;
+  const k=[['Saldo de caixa até '+lab[0].replace('Até ',''),saldo?M(saldo.v[0]):'–','acumulado na planilha'],['Saldo no fim do fluxo',saldo?M(ult(saldo.v)):'–','último mês com valor'],
+    ['Entradas a receber',M(fut(ent)),'de '+lab[1]+' em diante'],['Saídas a pagar',sai?M(Math.abs(fut(sai))):'–','de '+lab[1]+' em diante (na planilha vêm negativas)']];
+  document.getElementById('fcKpi').innerHTML=k.map(x=>`<div class="kpi"><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="d">${x[2]}</div></div>`).join('');
+  if(saldo)mk('cFC1',{type:'line',data:{labels:lab,datasets:[{label:'Saldo acumulado',data:saldo.v,borderColor:css('--s2'),backgroundColor:css('--s2'),fim:'Saldo'}]},options:{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>MC(v)||'0'}}}}});
+  mk('cFC2',{type:'bar',data:{labels:lab.slice(1),datasets:[ent&&{label:'Entradas',data:ent.v.slice(1),backgroundColor:css('--s2')},sai&&{label:'Saídas',data:sai.v.slice(1),backgroundColor:css('--s1')}].filter(Boolean)},options:{scales:{y:{ticks:{callback:v=>MC(v)||'0'}}}}});
+  // tabela no formato ACP: grupos (Entradas, Saídas) recolhem
+  const f0=v=>v==null?'':Math.abs(v)<0.5?'-':fmt.format(Math.round(v));
+  let h='<thead><tr><th class="c1">ITEM</th>'+lab.map((l,i)=>`<th class="${i?'mp':'mr'}">${l.toUpperCase()}</th>`).join('')+'<th>TOTAL</th></tr></thead><tbody>';
+  let g=null;FC.lin.forEach((l,ix)=>{if(l.g){g=ix;}const pai=l.g?null:g;const filhos=l.g&&FC.lin.slice(ix+1).findIndex(x=>x.g)!==0&&ix+1<FC.lin.length&&!FC.lin[ix+1].g;
+    const ab=FC_ABERTO.has(ix)?FC_ABERTO.get(ix):true;const vis=pai==null||(FC_ABERTO.has(pai)?FC_ABERTO.get(pai):true);
+    const tot=/^saldo/i.test(l.rot)?ult(l.v):l.v.reduce((s,v)=>s+(v||0),0);
+    const cls=l.g?(/^saldo/i.test(l.rot)?'tt':/^mensal/i.test(l.rot)?'rg':'l1'):'';
+    h+=`<tr class="${cls}" data-i="${ix}"${vis?'':' hidden'}><td class="c1${filhos?' tog'+(ab?' open':''):''}">${l.g?'':'&nbsp;&nbsp;&nbsp;'}${esc(l.rot)}</td>`+l.v.map((v,i)=>`<td class="${i?'mp':'mr'}">${f0(v)}</td>`).join('')+`<td>${f0(tot)}</td></tr>`});
+  const t=document.getElementById('tFC');t.innerHTML=h+'</tbody>';requestAnimationFrame(()=>congela(t,[0]));
+  t.querySelectorAll('td.tog').forEach(td=>td.onclick=()=>{const i=+td.parentElement.dataset.i;FC_ABERTO.set(i,!(FC_ABERTO.has(i)?FC_ABERTO.get(i):true));fluxo()});
+  document.getElementById('fcNota').textContent=`${FC.titulo} · lido em ${FC.lido}. Valores como estão na planilha. TOTAL = soma das colunas (no saldo, o último mês).`;
 }
 // ---------- Estudo de Cenários (formato do ACP) ----------
 function cenCalc(){
