@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Processar fechamento</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--text:#1d2026;--muted:#6b7079;--rule:#d9d6cf;--acc:#2e6aa8;--err:#b3261e;--ok:#1c7a4a;--warn:#9a6700}
+@media (prefers-color-scheme:dark){:root{--bg:#15171b;--card:#1d2026;--text:#e8e6e1;--muted:#9a9ea6;--rule:#33363d;--acc:#4a86cc;--err:#e2564b;--ok:#4fbf86;--warn:#d6a53a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;padding:24px 16px}
+main{max-width:980px;margin:0 auto}
+header{display:flex;gap:12px;align-items:center;margin-bottom:18px}header img{height:34px}
+h1{font-size:20px;font-weight:600;margin:0}.sub{color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--rule);padding:18px 20px;margin-bottom:16px}
+h2{font-size:15px;margin:0 0 4px}
+.hint{color:var(--muted);font-size:13px;margin:0 0 12px}
+.drop{border:2px dashed var(--rule);padding:22px;text-align:center;color:var(--muted);cursor:pointer;border-radius:6px}
+.drop.on{border-color:var(--acc);color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;border-bottom:1px solid var(--rule);padding:6px 8px}
+td{border-bottom:1px solid var(--rule);padding:6px 8px;vertical-align:top}
+td.n{text-align:right;white-space:nowrap}
+.falta{color:var(--err);font-weight:600}.okk{color:var(--ok)}
+button{font:inherit;font-weight:600;color:#fff;background:var(--acc);border:0;border-radius:4px;cursor:pointer;padding:9px 16px}
+button.sec{background:transparent;color:var(--acc);border:1px solid var(--rule);font-weight:400;padding:5px 10px}
+button.x{background:transparent;color:var(--muted);border:0;font-weight:400;padding:0 4px}
+button:disabled{opacity:.55;cursor:wait}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+input[type=month]{font:inherit;padding:7px 9px;border:1px solid var(--rule);border-radius:4px;background:transparent;color:var(--text)}
+pre{background:var(--bg);border:1px solid var(--rule);padding:10px;font-size:12px;max-height:50vh;overflow:auto;white-space:pre-wrap;margin:12px 0 0}
+.msg{font-size:13px;margin-top:8px;min-height:18px}.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+ul.av{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--warn)}
+a{color:var(--acc)}
+.pasta{font-weight:600}
+[hidden]{display:none!important}
+</style></head><body><main>
+<header><img alt="Monto" src="logo.png"><div><h1>Processar fechamento</h1><div class="sub">Arquivos do TOTVS → incorrido → HH → painel. Tudo roda aqui no navegador. <a href="./">Voltar ao painel</a></div></div></header>
+
+<div class="msg" id="m0"></div>
+<section id="app" hidden>
+<div class="card">
+  <h2>1. Arquivos</h2>
+  <p class="hint">Arraste aqui os arquivos do mês (Razão contábil, Lote contábil FOPAG, export do Radar) ou um .zip com vários. O site reconhece cada um pelo nome e guarda no banco (só o admin vê). Os que já estão guardados não precisam ser enviados de novo.</p>
+  <div class="drop" id="drop" tabindex="0">Arraste os arquivos aqui ou clique para escolher<input type="file" id="arq" multiple hidden></div>
+  <div class="msg" id="mUp"></div>
+  <table id="tArq" style="margin-top:12px"></table>
+</div>
+<div class="card">
+  <h2>2. Processar</h2>
+  <p class="hint">Roda o conversor do Razão, calcula a HH pela regra do ACP e roda o motor. Leva de 1 a 3 minutos (na primeira vez baixa o Python do navegador, uns 30 MB).</p>
+  <div class="row"><label for="ref">Mês do fechamento</label><input type="month" id="ref"><button id="bProc">Processar</button></div>
+  <div class="msg" id="mProc"></div>
+  <pre id="log" hidden></pre>
+</div>
+<div class="card" id="cRes" hidden>
+  <h2>3. Resultado</h2>
+  <div id="resumo"></div>
+  <ul class="av" id="avisos"></ul>
+  <p class="hint" style="margin-top:12px">Arquivos para conferir: <span id="dl"></span></p>
+  <div class="row"><button id="bPub">Publicar este fechamento</button><span class="sub">Vira o mês publicado para todos e guarda o extrato como base do próximo fechamento.</span></div>
+  <div class="msg" id="mPub"></div>
+</div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script>
+(()=>{
+const URL_SB='https://xklijhajhuzkhkymojai.supabase.co', KEY='sb_publishable_G3ISbcBK71pdBUlqTsfNMA_xCgICduR', BUCKET='insumos';
+const PYO='https://cdn.jsdelivr.net/pyodide/v0.27.2/full/';
+const $=id=>document.getElementById(id);
+const msg=(id,t,c)=>{$(id).textContent=t||'';$(id).className='msg'+(c?' '+c:'')};
+const PASTAS=[['razao','Razão contábil','obrigatório; o export inteiro (sem filtro de projeto)'],['fopag','Lote contábil FOPAG','um por mês'],['radar','Export do Radar','opcional; NFs de PJ do mês ainda fora do Razão'],
+  ['base','BASE_ENGENHARIA','obrigatório'],['regras','REGRAS_CONVERSOR','obrigatório'],['pessoas','PESSOAS (valor mensal por pessoa, para a HH)','obrigatório'],
+  ['fechado','Extrato do último fechamento','base dos meses já fechados e das NDs internas'],['historico','Histórico do motor (.csv)','previsões anteriores']];
+function pastaDe(n){const s=n.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
+  if(/\.CSV$/.test(s))return /(RATEIO_PREVISTO|PROJECAO|CENARIOS)_/.test(s)?'historico':null;
+  if(!/\.XLS[XM]?$/.test(s))return null;
+  if(/BASE_ENGENHARIA/.test(s))return 'base';if(/REGRAS/.test(s))return 'regras';if(/PESSOAS/.test(s))return 'pessoas';
+  if(/LOTE/.test(s)&&/FOPAG/.test(s))return 'fopag';if(/RAZAO/.test(s))return 'razao';if(/RADAR/.test(s))return 'radar';if(/^EXTRATO/.test(s))return 'fechado';return null}
+const limpa=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\- ]+/g,'_');
+// armazenamento (Supabase Storage, pasta por tipo); nos testes window.__STORE substitui
+let ST=window.__STORE||null, SB=null, EMAIL='';
+async function init(){
+  if(!ST){SB=window.supabase.createClient(URL_SB,KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+    const {data:{session}}=await SB.auth.getSession();if(!session){location.replace('./');return}
+    EMAIL=session.user.email;const {data:per}=await SB.rpc('painel_perfil');
+    if(per!=='admin'){msg('m0','Só o administrador processa o fechamento.','err');return}
+    const b=SB.storage.from(BUCKET);
+    ST={list:async p=>{const {data,error}=await b.list(p,{limit:1000,sortBy:{column:'name',order:'asc'}});if(error)throw error;return (data||[]).filter(f=>f.id).map(f=>({name:f.name,size:f.metadata&&f.metadata.size,at:f.updated_at}))},
+      get:async p=>{const {data,error}=await b.download(p);if(error)throw error;return new Uint8Array(await data.arrayBuffer())},
+      put:async(p,bytes)=>{const {error}=await b.upload(p,new Blob([bytes]),{upsert:true});if(error)throw error},
+      del:async p=>{const {error}=await b.remove([p]);if(error)throw error},
+      publicar:async rows=>{const {error}=await SB.from('painel_dados').upsert(rows,{onConflict:'ref,perfil'});if(error)throw error}}}
+  $('app').hidden=false;
+  const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);$('ref').value=d.toISOString().slice(0,7);
+  await listar()}
+let ARQS={};
+async function listar(){
+  for(const [p] of PASTAS)ARQS[p]=await ST.list(p);
+  let h='<thead><tr><th>Tipo</th><th>Arquivos guardados</th><th></th></tr></thead><tbody>';
+  for(const [p,t,obs] of PASTAS){const fs=ARQS[p];const obrig=/obrigat/.test(obs);
+    h+=`<tr><td><span class="pasta">${t}</span><div class="sub">${obs}</div></td><td>${fs.length?(()=>{const it=f=>`<div>${esc(f.name)} <span class="sub">${f.size?(f.size/1048576).toFixed(1)+' MB':''}</span> <button class="x" data-del="${esc(p+'/'+f.name)}" title="Apagar">✕</button></div>`;return fs.length>4?`<details><summary>${fs.length} arquivos</summary>${fs.map(it).join('')}</details>`:fs.map(it).join('')})():(obrig?'<span class="falta">falta</span>':'<span class="sub">nenhum</span>')}</td><td class="n">${fs.length?'<span class="okk">'+fs.length+'</span>':''}</td></tr>`}
+  $('tArq').innerHTML=h+'</tbody>';
+  $('tArq').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Apagar '+b.dataset.del+' do banco?'))return;await ST.del(b.dataset.del);listar()})}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function receber(files){
+  const lista=[];
+  for(const f of files){if(/\.zip$/i.test(f.name)){const z=await JSZip.loadAsync(f);for(const [n,e] of Object.entries(z.files)){if(e.dir)continue;lista.push({name:n.split('/').pop(),get:()=>e.async('uint8array')})}}
+    else lista.push({name:f.name,get:async()=>new Uint8Array(await f.arrayBuffer())})}
+  const ign=[];let n=0;
+  for(const f of lista){const p=pastaDe(f.name);if(!p){ign.push(f.name);continue}
+    msg('mUp',`Guardando ${f.name}…`,'ok');await ST.put(p+'/'+limpa(f.name),await f.get());n++}
+  msg('mUp',`${n} arquivo(s) guardado(s).`+(ign.length?` Não reconhecidos (nome fora do padrão): ${ign.join(', ')}.`:''),ign.length?'err':'ok');
+  await listar()}
+const drop=$('drop');drop.onclick=()=>$('arq').click();$('arq').onchange=e=>receber([...e.target.files]).catch(er=>msg('mUp','Erro: '+er.message,'err'));
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('on')};drop.ondragleave=()=>drop.classList.remove('on');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('on');receber([...e.dataTransfer.files]).catch(er=>msg('mUp','Erro: '+er.message,'err'))};
+// ---------- Python no navegador ----------
+let PY=null;
+function carregaJs(u){return new Promise((ok,er)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>er(new Error('não carregou '+u));document.head.appendChild(s)})}
+const log=t=>{const l=$('log');l.hidden=false;l.textContent+=t+'\n';l.scrollTop=l.scrollHeight};
+async function python(){
+  if(PY)return PY;
+  log('Baixando o Python do navegador…');await carregaJs(PYO+'pyodide.js');
+  const py=await loadPyodide({indexURL:PYO});
+  py.setStdout({batched:s=>log(s)});py.setStderr({batched:s=>{if(!/Warning/.test(s))log(s)}});
+  await py.loadPackage(['numpy','pandas','python-dateutil','pytz','six','tzdata'],{messageCallback:()=>{}});
+  const base=new URL('py/',location.href).href;
+  await py.loadPackage([base+'et_xmlfile-2.0.0-py3-none-any.whl',base+'openpyxl-3.1.5-py2.py3-none-any.whl'],{messageCallback:()=>{}});
+  py.FS.mkdirTree('/app');
+  for(const f of ['conversor_razao.py','hh.py','fechamento_web.py','motor.py']){const r=await fetch(base+f,{cache:'no-cache'});if(!r.ok)throw new Error('faltou '+f);py.FS.writeFile('/app/'+f,new Uint8Array(await r.arrayBuffer()))}
+  py.FS.writeFile('/app/painel_template.html','/*__DATA__*/null');
+  PY=py;return py}
+function rm(py,d){try{for(const n of py.FS.readdir(d)){if(n==='.'||n==='..')continue;const p=d+'/'+n;py.FS.isDir(py.FS.stat(p).mode)?rm(py,p):py.FS.unlink(p)}py.FS.rmdir(d)}catch(e){}}
+let RES=null;
+$('bProc').onclick=async()=>{
+  const ref=$('ref').value;if(!/^\d{4}-\d{2}$/.test(ref))return msg('mProc','Escolha o mês.','err');
+  const falta=PASTAS.filter(([p,,o])=>/obrigat/.test(o)&&!ARQS[p].length).map(([,t])=>t);
+  if(falta.length)return msg('mProc','Faltam arquivos: '+falta.join(', '),'err');
+  $('bProc').disabled=true;$('cRes').hidden=true;$('log').textContent='';msg('mProc','Processando…','ok');const t0=Date.now();
+  try{const py=await python();
+    rm(py,'/in');rm(py,'/out');
+    for(const [p] of PASTAS){py.FS.mkdirTree('/in/'+p);for(const f of ARQS[p]){log('Lendo do banco: '+p+'/'+f.name);py.FS.writeFile('/in/'+p+'/'+f.name,await ST.get(p+'/'+f.name))}}
+    log('Rodando conversor, HH e motor…');
+    const r=await py.runPythonAsync(`import sys,os,json;sys.path.insert(0,'/app');os.chdir('/app')
+import importlib,fechamento_web as fw;importlib.reload(fw)
+r=fw.run('${ref}');json.dumps(r)`);
+    const info=JSON.parse(r);
+    const dados=JSON.parse(py.FS.readFile('/out/PAINEL_ENGENHARIA_'+ref.replace('-','')+'.html',{encoding:'utf8'}));
+    dados.avisos=(info.avisos||[]).concat(dados.avisos||[]);
+    const arqs=[info.incorrido,info.extrato,'/out/RESULTADO_ENGENHARIA_'+ref.replace('-','')+'.xlsx'];
+    const hist=py.FS.readdir('/out/HISTORICO').filter(n=>n.endsWith('.csv')).map(n=>({name:n,bytes:py.FS.readFile('/out/HISTORICO/'+n)}));
+    RES={ref,dados,extrato:{name:info.extrato.split('/').pop(),bytes:py.FS.readFile(info.extrato)},hist};
+    $('dl').innerHTML=arqs.map(a=>{const u=URL.createObjectURL(new Blob([py.FS.readFile(a)]));return `<a href="${u}" download="${a.split('/').pop()}">${a.split('/').pop()}</a>`}).join(' · ');
+    const c=dados.resumo.find(x=>x.OI==='CONSOLIDADO')||{};const f=v=>(v/1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' mi';
+    $('resumo').innerHTML=`<table><tr><th>Mês</th><th class="n">Receita no término</th><th class="n">Custo no término</th><th class="n">Custo incorrido</th><th class="n">Margem</th></tr><tr><td>${ref.split('-').reverse().join('/')}</td><td class="n">${f(c.RECEITA_EAC||0)}</td><td class="n">${f(c.CUSTO_EAC||0)}</td><td class="n">${f(c.CUSTO_INCORRIDO||0)}</td><td class="n">${c.MARGEM_EAC!=null?(c.MARGEM_EAC*100).toFixed(1).replace('.',',')+'%':'–'}</td></tr></table>`;
+    $('avisos').innerHTML=(info.avisos||[]).map(a=>'<li>'+esc(a)+'</li>').join('');
+    $('cRes').hidden=false;msg('mProc',`Pronto em ${Math.round((Date.now()-t0)/1000)} s. Confira e publique.`,'ok')}
+  catch(e){log(String(e.message||e));msg('mProc','Não foi possível processar. O motivo está no registro acima.','err')}
+  finally{$('bProc').disabled=false}};
+$('bPub').onclick=async()=>{if(!RES)return;$('bPub').disabled=true;msg('mPub','Publicando…','ok');
+  try{const d=RES.dados,ref=d.ref;
+    const adm=Object.assign({},d,{modo:'admin'}),lei=Object.assign({},d,{avisos:[],diverg:[],modo:'leitura'});['hv','grade','hv_meses','cfg0','lanc','nd_base'].forEach(k=>delete lei[k]);
+    await ST.publicar([{ref,perfil:'admin',dados:adm},{ref,perfil:'leitura',dados:lei}]);
+    for(const h of RES.hist)await ST.put('historico/'+h.name,h.bytes);
+    // extrato vira a base do próximo fechamento; os anteriores vão para fechado_antigos
+    for(const f of ARQS.fechado)if(f.name!==RES.extrato.name){await ST.put('fechado_antigos/'+f.name,await ST.get('fechado/'+f.name));await ST.del('fechado/'+f.name)}
+    await ST.put('fechado/'+RES.extrato.name,RES.extrato.bytes);
+    await listar();msg('mPub','Fechamento '+ref+' publicado. Abra o painel para conferir.','ok')}
+  catch(e){msg('mPub','Não foi possível publicar: '+(e.message||e),'err')}finally{$('bPub').disabled=false}};
+init().catch(e=>msg('m0','Erro: '+(e.message||e),'err'));
+})();
+</script></body></html>
