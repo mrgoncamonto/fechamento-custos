@@ -61,6 +61,8 @@ async function abrirPainel(){
   const ref=rows[0].ref,row=rows.find(r=>r.ref===ref&&r.perfil===per)||rows.find(r=>r.ref===ref);
   const {data:pm}=await sb.from('painel_projecoes').select('oi,wbs,metodo,valor,n,ini,fim,obs,atualizado_por,atualizado_em');
   row.dados.proj_manual=pm||[];
+  // Visão Alexsander (diretoria, 02/12/2026): esses logins veem sempre e só a visão com as premissas da diretoria, sem o botão
+  const VISAO_ALEX=['alexsander.pereira'];if(VISAO_ALEX.includes(session.user.email.split('@')[0].toLowerCase()))row.dados.visao_fixa='alex';
   if(row.perfil==='admin'){ // premissas, tabelas e itens das projeções (uma linha só, ref 0-CONFIG)
     const {data:cf}=await sb.from('painel_dados').select('dados').eq('ref','0-CONFIG').eq('perfil','admin').maybeSingle();
     if(cf&&cf.dados&&cf.dados.cfg){row.dados.cfg_site=cf.dados.cfg;row.dados.cfg_info={em:cf.dados.em,por:cf.dados.por}}

@@ -832,6 +832,19 @@ cfg0 = dict(
     softwares=[dict(N=r.SOFTWARE, MOD=r.MODELO, PL=_num(r.PRECO_LISTA), MO=r.MOEDA, CB=_num(r.CAMBIO) or 1, V=_num(r.PRECO_MES_RS) or 0, OBS=None if pd.isna(r.OBS) else r.OBS)
                for r in pd.read_excel(x, 'TI_PRECOS').itertuples()],
     itens=[], rubricas={})
+# Visão Alexsander (diretoria, 02/12/2026): base dos PJs no incorrido (p/ encargos de CLT) e créditos PIS/COFINS de PJ, por OI/mês,
+# e a chave do incorrido do compartilhado (ND oficial do mês; sem ND, HH real do mês) para levar a parte do OI_SH às obras.
+_ncc = ex['NOME CONTA CONTÁBIL'].astype(str).str.upper() if 'NOME CONTA CONTÁBIL' in ex else pd.Series('', index=ex.index)
+_pjm = (ex.ND == '') & ex.WBS.astype(str).str.startswith('01.01.01') & (_ncc.str.contains('TERCEIROS - PJ', regex=False) | (ex.ORIGEM.astype(str).str.strip() == 'Radar'))
+_crm = (ex.ND == '') & (ex.WBS.astype(str) == '01.04.02.02') & ex.FORNECEDOR.astype(str).str.upper().str.startswith('PJ-')
+alex_pj = ex[_pjm].groupby(['COLETOR', 'MES'], as_index=False).VALOR.sum().rename(columns={'COLETOR': 'OI'})
+alex_cr = ex[_crm].groupby(['COLETOR', 'MES'], as_index=False).VALOR.sum().rename(columns={'COLETOR': 'OI'})
+_kn = ex[(ex.COLETOR != OI_SH) & ex.ND.isin(nds_rateio)].groupby(['COLETOR', 'MES'], as_index=False).VALOR.sum().rename(columns={'COLETOR': 'OI'})
+_kn = _kn[_kn.VALOR > 0].copy(); _kn['PCT'] = _kn.VALOR / _kn.groupby('MES').VALOR.transform('sum')
+alex_pjp = pf[pf.REGIME == 'PJ'].groupby(['OI', 'MES'], as_index=False).SAL.sum().rename(columns={'SAL': 'VALOR'})
+alex_enc = [dict(W=str(r.WBS), CLT=float(r.PCT_CLT or 0), PJ=float(r.PCT_PJ or 0)) for r in enc.itertuples() if pd.notna(r.WBS)]
+_kh = hh_real[(hh_real.OI != OI_SH) & (hh_real.HH > 0)].copy(); _kh['PCT'] = _kh.HH / _kh.groupby('MES').HH.transform('sum')
+alex_key = pd.concat([_kn[['OI', 'MES', 'PCT']], _kh[~_kh.MES.isin(set(_kn.MES))][['OI', 'MES', 'PCT']]], ignore_index=True)
 def _limpa(o):
     if isinstance(o, dict): return {k: _limpa(v) for k, v in o.items()}
     if isinstance(o, list): return [_limpa(v) for v in o]
@@ -847,7 +860,8 @@ data = dict(n_idx=NIDX, ref=f'{REF:%Y-%m}', gerado=dt.datetime.now().strftime('%
             cenarios=j(cen.reset_index()), faixas=j(faixas), comp=j(comp), avisos=avisos, rateio=j(rcomp), rub=j(rub), hist=j(hist_tela), hist_real=j(hist_real), evol=json.loads(evol.replace({np.nan: None}).to_json(orient='records')),
             receita_ev=j(rec_ev.assign(STATUS='PROJ')), diverg=j(diverg), custo_ev=j(custo_ev),
             ev_on=str(P.get('INCLUIR_EVENTUAL', 'NAO')).upper() in ('SIM', 'S', 'YES'),
-            hv=hv, grade=grade, hv_meses=_mm, cfg0=cfg0, nd_base=nd_base, lanc=lanc)
+            hv=hv, grade=grade, hv_meses=_mm, cfg0=cfg0, nd_base=nd_base, lanc=lanc,
+            alex=dict(pj=j(alex_pj), cred=j(alex_cr), key=j(alex_key), pj_proj=j(alex_pjp), enc=_limpa(alex_enc)))
 tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'painel_template.html'), encoding='utf-8').read()
 out_h = os.path.join(OUTDIR, f'PAINEL_ENGENHARIA_{REF:%Y%m}.html')
 open(out_h, 'w', encoding='utf-8').write(tpl.replace('/*__DATA__*/null', json.dumps(data, ensure_ascii=False)))

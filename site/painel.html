@@ -370,6 +370,7 @@ table.hist th.sub{font-size:10px;letter-spacing:.02em;padding:4px 6px}table.hist
 table.hist td.inc.acima{color:var(--bad)}table.hist td.mr.inc{border-right:1px solid var(--rule)}
 table.hist th.inc{border-right:1px solid var(--rule)}
 @media (max-width:700px){h1{font-size:23px}.card{padding:18px 16px;border-radius:14px}main{padding:12px 12px 40px}header .filters{display:flex;flex-wrap:wrap}.tabs{padding:8px 12px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tabs .tab{flex:none}.tabs .sp{display:none}.tabs .chk{flex:none}}
+.alexnota{margin:8px 24px 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--brand1) 12%,transparent);border:1px solid color-mix(in srgb,var(--brand1) 40%,transparent);font-size:12.5px;color:var(--text)}.alexnota a{color:inherit}
 </style>
 </head>
 <body>
@@ -383,10 +384,11 @@ table.hist th.inc{border-right:1px solid var(--rule)}
     </div>
     <div class="hdr-r">
       <div class="usr" id="hdrUser"></div>
-      <div class="tools"><button class="btnx" id="btnXls" title="Baixar os quadros em Excel">⭳ Exportar Excel</button><button type="button" class="btnx" data-g="glossario" aria-expanded="false">ⓘ Siglas e termos</button><button class="icon-btn" id="theme" title="Alternar tema claro/escuro">◐ Tema</button></div>
+      <div class="tools"><button class="btnx" id="alexBtn" type="button" aria-pressed="false" title="Mostra os números com as premissas da diretoria para o Alexsander">Visão Alexsander: desligada</button><button class="btnx" id="btnXls" title="Baixar os quadros em Excel">⭳ Exportar Excel</button><button type="button" class="btnx" data-g="glossario" aria-expanded="false">ⓘ Siglas e termos</button><button class="icon-btn" id="theme" title="Alternar tema claro/escuro">◐ Tema</button></div>
     </div>
   </div>
   <div class="prov" id="provBadge" hidden></div>
+  <div class="alexnota" id="alexNota" hidden></div>
   <div class="filters" id="filters" role="group" aria-label="Escolher OI"></div>
 </header>
 <nav class="tabs" role="tablist" id="nav">
@@ -1009,7 +1011,7 @@ function congela(t,cols){if(!t||!t.tHead||!t.tBodies[0])return;const hr=[...t.tH
   [...t.tBodies[0].rows].forEach(r=>cols.forEach((c,k)=>set(r.cells[c],k)));cols.forEach((c,k)=>set(hr[0].cells[c],k))}
 function totTopo(id){const t=document.getElementById(id);if(!t)return;const tot=t.querySelector('tr.tot');if(!tot)return;tot.classList.add('topo');const first=[...t.rows].find(r=>r!==tot&&!r.querySelector('th'));if(first&&first!==tot&&first.compareDocumentPosition(tot)&Node.DOCUMENT_POSITION_FOLLOWING)first.parentNode.insertBefore(tot,first)}
 function render(){
-  aplicaEV();
+  aplicaEV();alexBarra();{const b=document.getElementById('alexBtn');if(b)b.onclick=()=>alexSet(!ALEX_ON)}
   const ev=D.receita_ev.filter(x=>sel().includes(x.OI)).reduce((a,x)=>a+x.VALOR,0);const w=document.getElementById('evWrap');
   w.hidden=!D.receita_ev.length;const ck=document.getElementById('evChk');ck.checked=EV;
   document.getElementById('evVal').textContent=ev?'('+M(ev)+')':'(nenhuma nesta visão)';
@@ -1212,6 +1214,46 @@ function valorMes(q){const met=String(q.metodo||'MENSAL').toUpperCase();const fu
   else if(met==='TOTAL')v=v/Math.max(ms.length,1);
   return {v,ms}}
 let CUS1=null,RES1=null,COMP1=null;
+// ---------- Visão Alexsander (orientação da diretoria, 02/12/2026) ----------
+// Mesmo fechamento, com: aditivos com custo = receita; PJ com os encargos de CLT; sem créditos de PIS/COFINS gerados por PJ;
+// impostos sobre a receita (ISS 5% + PIS/COFINS 9,25%), no incorrido e no projetado. A visão real continua sendo a padrão.
+const ALEX={ISS:0.05,PISCOF:0.0925,W_ADIT:'01.04.01.03'};
+const ALEX_FIXA=D.visao_fixa==='alex';
+let ALEX_ON=ALEX_FIXA||(()=>{try{return sessionStorage.getItem('painelAlex')==='1'}catch(e){return false}})();
+if(D.estrutura&&!D.estrutura.some(e=>e.WBS===ALEX.W_ADIT)){const i=D.estrutura.findIndex(e=>e.WBS==='01.04.01.02');D.estrutura.splice(i<0?D.estrutura.length:i+1,0,{WBS:ALEX.W_ADIT,DESCRICAO:'Custo dos aditivos (= receita)',NIVEL:4})}
+function alexRows(C){const SH=D.oi_sh,ref=D.ref,A=D.alex||{},out=[];
+  const push=(OI,MES,WBS,TIPO,ORIGEM,RATEIO,VALOR)=>{if(Math.abs(VALOR)>0.005)out.push({OI,MES,WBS,TIPO,ORIGEM,RATEIO,VALOR})};
+  const key={};(A.key||[]).forEach(k=>{(key[k.MES]||(key[k.MES]={}))[k.OI]=k.PCT});
+  const kMes=m=>{if(key[m])return key[m];const ks=Object.keys(key).sort();const a=ks.filter(x=>x<=m);return key[a.length?a[a.length-1]:ks[0]]||{}};
+  const ch={};const seen=new Set();D.hh.forEach(h=>{const k=h.OI+h.MES;if(h.OI!==SH&&h.HH_HISTOGRAMA!=null&&!seen.has(k)){seen.add(k);(ch[h.MES]||(ch[h.MES]={}))[h.OI]=h.HH_HISTOGRAMA}});
+  // custo de um OI; se for o compartilhado, vai para as obras pela chave da ND (incorrido) ou pelo HH previsto (projetado)
+  const lanca=(o,m,w,tipo,orig,v)=>{push(o,m,w,tipo,orig,false,v);if(o!==SH)return;
+    let k=tipo==='REAL'?kMes(m):chaveMes(ch,m);const t0=Object.values(k).reduce((a,x)=>a+x,0);if(!t0)return;let t=0;
+    Object.entries(k).forEach(([d,x])=>{const val=v*x/t0;push(d,m,w,tipo,orig+' (rateio '+SH+')',true,val);t+=val});
+    push(SH,m,w.startsWith('01.01')?'01.02.05.01':'01.02.05.02',tipo,orig+' (saída '+SH+')',true,-t)};
+  // 1) aditivos: custo = receita
+  (D.receita||[]).forEach(x=>{if(String(x.TIPO).startsWith('Aditivos'))push(x.OI,x.MES,ALEX.W_ADIT,x.MES<=ref?'REAL':'PROJ','Visão Alexsander: aditivo com custo = receita',false,x.VALOR)});
+  // 2) impostos sobre a receita (substitui o ISS lançado/projetado)
+  C.forEach(c=>{if(c.WBS==='01.04.02.01')push(c.OI,c.MES,c.WBS,c.TIPO,'Visão Alexsander: retira o imposto original',c.RATEIO,-c.VALOR)});
+  const g={};(D.receita||[]).forEach(x=>{if(x.TIPO==='Eventual')return;const k=x.OI+'|'+x.MES;g[k]=(g[k]||0)+x.VALOR});
+  Object.entries(g).forEach(([k,v])=>{const [o,m]=k.split('|');push(o,m,'01.04.02.01',m<=ref?'REAL':'PROJ','Visão Alexsander: ISS 5% + PIS/COFINS 9,25% da receita',false,v*(ALEX.ISS+ALEX.PISCOF))});
+  // 3) sem créditos de PIS/COFINS de PJ (só há no incorrido)
+  (A.cred||[]).forEach(x=>lanca(x.OI,x.MES,'01.04.02.02','REAL','Visão Alexsander: sem crédito PIS/COFINS de PJ',-x.VALOR));
+  // 4) PJ com encargos de CLT: incorrido = NFs de PJ × % CLT; projetado = diferença CLT − PJ sobre a folha PJ do histograma
+  const enc=(CFG&&CFG.encargos||A.enc||[]).map(e=>({W:e.W,CLT:+e.CLT||0,PJ:+e.PJ||0}));
+  (A.pj||[]).forEach(x=>enc.forEach(e=>{if(e.CLT)lanca(x.OI,x.MES,e.W,'REAL','Visão Alexsander: PJ com encargos de CLT',x.VALOR*e.CLT)}));
+  if(CFG&&ENGR){const c2=clone(CFG);c2.funcoes.forEach(f=>{if(f.G==='PJ')f.G='CLT'});c2.efetivo.forEach(e=>{if(e.T==='PJ')e.T='CLT'});
+    const C2=ENG.aplicar(D,c2,CUS0).C;const m={};const ad=(c,sg)=>{if(c.TIPO!=='PROJ'||!String(c.WBS).startsWith('01.01.02'))return;const k=[c.OI,c.MES,c.WBS,c.RATEIO?1:0].join('|');m[k]=(m[k]||0)+sg*c.VALOR};
+    ENGR.C.forEach(c=>ad(c,-1));C2.forEach(c=>ad(c,1));const sai={};
+    Object.entries(m).forEach(([k,v])=>{const [o,ms,w,r]=k.split('|');push(o,ms,w,'PROJ','Visão Alexsander: PJ com encargos de CLT'+(r==='1'?' (rateio '+SH+')':''),r==='1',v);if(r==='1'&&o!==SH)sai[ms]=(sai[ms]||0)+v});
+    Object.entries(sai).forEach(([ms,v])=>push(SH,ms,'01.02.05.01','PROJ','Visão Alexsander: PJ com encargos de CLT (saída '+SH+')',true,-v))}
+  else (A.pj_proj||[]).forEach(x=>enc.forEach(e=>{const d=e.CLT-e.PJ;if(d)lanca(x.OI,x.MES,e.W,'PROJ','Visão Alexsander: PJ com encargos de CLT',x.VALOR*d)}));
+  return out}
+function alexBarra(){const b=document.getElementById('alexBtn'),n=document.getElementById('alexNota');
+  if(b){b.hidden=ALEX_FIXA;b.classList.toggle('pri',ALEX_ON);b.textContent=ALEX_ON?'Visão Alexsander: ligada':'Visão Alexsander: desligada';b.setAttribute('aria-pressed',ALEX_ON?'true':'false')}
+  if(n){n.hidden=!ALEX_ON||ALEX_FIXA;n.innerHTML='<b>Visão Alexsander ligada.</b> Aditivos com custo = receita · PJ com os encargos de CLT · sem créditos de PIS/COFINS de PJ · ISS 5% + PIS/COFINS 9,25% sobre a receita (incorrido e projetado). <a href="#" id="alexOff">Voltar aos números reais</a>';
+    const o=document.getElementById('alexOff');if(o)o.onclick=e=>{e.preventDefault();alexSet(false)}}}
+function alexSet(v){if(ALEX_FIXA)return;ALEX_ON=v;try{sessionStorage.setItem('painelAlex',v?'1':'0')}catch(e){};render()}
 function aplicaManual(){
   let C=baseCusto().slice();const novos=[],comp=[];const SH=D.oi_sh;
   // chave do rateio futuro: HH do histograma das OIs (sem a compartilhada)
@@ -1227,6 +1269,7 @@ function aplicaManual(){
       const wOut=q.wbs.startsWith('01.01')?'01.02.05.01':'01.02.05.02';
       new Set([...Object.keys(old),...Object.keys(nw)]).forEach(m=>{const d=(nw[m]||0)-(old[m]||0);if(Math.abs(d)>0.005)novos.push({OI:SH,MES:m,WBS:wOut,TIPO:'PROJ',ORIGEM:'ND interna projetada (saída)',RATEIO:true,VALOR:-d})});
     }});
+  if(ALEX_ON)novos.push(...alexRows(C.concat(novos)));
   CUS1=C.concat(novos);COMP1=baseComp().filter(c=>!PMAN.some(q=>q.oi===c.OI&&c.ITEM&&String(c.ITEM).startsWith(q.wbs)&&c.ORIGEM!=='Projeção manual (site)')).concat(comp);
   // efeito no resumo (por OI e consolidado)
   const fx=o=>(D.faixas||[]).find(x=>x.OI===o)||{};
