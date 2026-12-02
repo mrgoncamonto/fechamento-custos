@@ -244,6 +244,7 @@ table.lt td{padding:4px 6px;border-bottom:1px solid var(--grid);vertical-align:t
 #tRecC th,#tDiv th,#tDiv td{white-space:normal}
 [data-tela="rec"] .grid2{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:0 24px}
 
+a.premlk{font-size:11px;font-weight:500;color:var(--brand1);text-decoration:none;margin-left:6px;white-space:nowrap}a.premlk:hover{text-decoration:underline}
 /* ===== Visual fluido (estilo apps Apple) com cores Monto/ACP ===== */
 :root{--bg:#f5f5f7;--surface:#f5f5f7;--panel:#ffffff;--rule:rgba(60,60,67,.14);--grid:rgba(60,60,67,.08);--text:#1d1d1f;--text2:#424245;--muted:#86868b;--head:#1d1d1f;
   --fill:rgba(120,120,128,.12);--fill2:rgba(120,120,128,.08);--shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.05);--r:18px;--rs:12px;
@@ -616,6 +617,9 @@ const pluginValores={id:'valores',afterDatasetsDraw(ch,_,o){if(!o||!o.on)return;
   c.restore()}};
 Chart.register(pluginValores);
 let PG=(()=>{try{const g=sessionStorage.getItem('painelEngPG')||'res';return g==='rub'?'radar':g}catch(e){return 'res'}})();
+document.addEventListener('click',e=>{const a=e.target.closest('a.premlk');if(!a)return;e.preventDefault();
+  if(ADMIN){PG='proj';PSUB='prem';try{sessionStorage.setItem('painelEngPG',PG);sessionStorage.setItem('painelProjSub',PSUB)}catch(x){};pagina();window.scrollTo(0,0)}
+  else{const b=a.nextElementSibling;if(b&&b.classList.contains('ii'))b.click()}});
 document.querySelectorAll('#nav .tab').forEach(b=>b.onclick=()=>{PG=b.dataset.pg;try{sessionStorage.setItem('painelEngPG',PG)}catch(e){};pagina();window.scrollTo(0,0)});
 function pagina(){
   const tA=document.getElementById('tabA');if(PG==='av'&&(!tA||getComputedStyle(tA).display==='none'))PG='res';if(PG==='proj'&&!ADMIN)PG='res';
@@ -1095,6 +1099,9 @@ function cenarios(){
 function alturaCen(){}
 // ---------- Radar (formato do ACP) ----------
 let RADAR_ABERTO=new Set();const RADAR_EXP=new Map(); // grupo -> aberto/fechado escolhido pelo usuário
+function ovhLk(){const pc=CFG?+ENG.pv(CFG).PCT_OVERHEAD||0:null;const t=pc==null?'premissa':fmtPct(pc)+' da receita';
+  return ` <a href="#" class="premlk" data-prem="PCT_OVERHEAD" title="Overhead = % da premissa × receita do mês, no incorrido e no projetado. Pode estourar a meta da rubrica.">${t}</a>`+ii('radar.overhead','Overhead pela premissa',`Overhead = ${t} × receita do mês, tanto no incorrido quanto no projetado (regra de 02/12). Não aparece como economia: segue a premissa mesmo que estoure a meta desta rubrica (a meta do ACP foi orçada em cerca de 2,95% do custo meta). Para mudar, Projeções > Premissas > % Overhead.`)}
+function fmtPct(v){return (v*100).toFixed(1).replace('.',',')+'%'}
 function radar(){
   const ois=sel();const r=res();
   const ms=[...new Set([...D.custo.filter(usa).map(c=>c.MES),...D.receita.filter(x=>ois.includes(x.OI)).map(x=>x.MES),...D.hh.filter(x=>ois.includes(x.OI)).map(x=>x.MES)])].filter(Boolean).sort();
@@ -1138,7 +1145,7 @@ function radar(){
   est.forEach(k=>{if(k===uno)return;const lv=k==='PENDENTE'?2:k.split('.').length;const par0=k.split('.').slice(0,-1).join('.');grp(k,k!=='PENDENTE'&&est.includes(par0)||par0===uno&&uno?par0:KC,lv,temFilho(k))});
   est.forEach(k=>{if(k===uno)return;const lv=k==='PENDENTE'?2:k.split('.').length;const arr=CW[k]||zero();const I=inc(arr),Pj=prj(arr);
     const vis=visivel(k);const tog=temFilho(k)?(aberto(k)?'o':'c'):'';
-    h+=linha('l'+Math.min(lv,4),k,(desc[k]||(k==='PENDENTE'?'WBS pendente de classificação':k)),hhR?I/hhR:null,hhP?Pj/hhP:null,MT[k]??(lv===1&&mg?mg:null),arr,tog,` data-k="${k}" data-lv="${lv}"${vis?'':' hidden'}`)});
+    h+=linha('l'+Math.min(lv,4),k,(desc[k]||(k==='PENDENTE'?'WBS pendente de classificação':k))+(k==='01.04.01.01'?ovhLk():''),hhR?I/hhR:null,hhP?Pj/hhP:null,MT[k]??(lv===1&&mg?mg:null),arr,tog,` data-k="${k}" data-lv="${lv}"${vis?'':' hidden'}`)});
   if(mg)h+=`<tr class="l2"><td class="c0"></td><td class="c1">Meta global sem abertura por rubrica</td><td></td><td></td><td>${f0(mg)}</td><td></td><td></td><td></td><td></td>${ms.map(()=>'<td></td>').join('')}</tr>`;
   const t=document.getElementById('tRadar');t.innerHTML=h+'</tbody>';requestAnimationFrame(()=>congela(t,[0,1,6,7,8]));
   t.querySelectorAll('td.lk').forEach(td=>td.onclick=()=>{const k=td.parentElement.dataset.k;abreLanc(k,td.dataset.m)});
@@ -1220,11 +1227,12 @@ function aplicaManual(){
   // efeito no resumo (por OI e consolidado)
   const fx=o=>(D.faixas||[]).find(x=>x.OI===o)||{};
   const grp=(arr,o)=>{let p=0,t=0;arr.forEach(c=>{if(c.OI!==o||c.TIPO!=='PROJ')return;t+=c.VALOR;if(c.WBS.startsWith('01.01')&&!c.RATEIO)p+=c.VALOR});return [p,t-p]};
-  const dl={};D.ois.forEach(o=>{const [p0,x0]=grp(CUS0,o),[p1,x1]=grp(CUS1,o);dl[o]=[p1-p0,x1-x0]});
-  RES1=RES0.map(r=>{const os=r.OI==='CONSOLIDADO'?D.ois:[r.OI];let dp=0,dx=0,dP=0,dO=0;
-    os.forEach(o=>{const [a,b]=dl[o]||[0,0];const f=fx(o);dp+=a;dx+=b;dP+=a*(1+(f.PES_P||0))+b*(1+(f.OUT_P||0));dO+=a*(1+(f.PES_O||0))+b*(1+(f.OUT_O||0))});
-    const d=dp+dx;if(Math.abs(d)<0.5)return r;const n=Object.assign({},r);
-    n.CUSTO_PROJ+=d;n.CUSTO_EAC+=d;n.CUSTO_PESSIMISTA+=dP;n.CUSTO_OTIMISTA+=dO;n.CUSTO_INDICE_HH=(n.CUSTO_INDICE_HH||0)+d;
+  const gR=(arr,o)=>arr.reduce((s,c)=>c.OI===o&&c.TIPO==='REAL'?s+c.VALOR:s,0);
+  const dl={};D.ois.forEach(o=>{const [p0,x0]=grp(CUS0,o),[p1,x1]=grp(CUS1,o);dl[o]=[p1-p0,x1-x0,gR(CUS1,o)-gR(CUS0,o)]});
+  RES1=RES0.map(r=>{const os=r.OI==='CONSOLIDADO'?D.ois:[r.OI];let dp=0,dx=0,dr=0,dP=0,dO=0;
+    os.forEach(o=>{const [a,b,c]=dl[o]||[0,0,0];const f=fx(o);dp+=a;dx+=b;dr+=c;dP+=a*(1+(f.PES_P||0))+b*(1+(f.OUT_P||0));dO+=a*(1+(f.PES_O||0))+b*(1+(f.OUT_O||0))});
+    const d=dp+dx;if(Math.abs(d)<0.5&&Math.abs(dr)<0.5)return r;const n=Object.assign({},r);
+    n.CUSTO_INCORRIDO=(n.CUSTO_INCORRIDO||0)+dr;n.CUSTO_PROJ+=d;n.CUSTO_EAC+=d+dr;n.CUSTO_PESSIMISTA+=dP+dr;n.CUSTO_OTIMISTA+=dO+dr;n.CUSTO_INDICE_HH=(n.CUSTO_INDICE_HH||0)+d+dr;
     n.CUSTO_PROVAVEL=(n.CUSTO_PESSIMISTA+4*n.CUSTO_EAC+n.CUSTO_OTIMISTA)/6;
     ['EAC','PESSIMISTA','OTIMISTA','PROVAVEL'].forEach(s=>{const rv=n['RECEITA_'+s];n['MARGEM_'+s]=rv?(rv-n['CUSTO_'+s])/rv:null});
     n.MARGEM_INDICE_HH=n.RECEITA_EAC?(n.RECEITA_EAC-n.CUSTO_INDICE_HH)/n.RECEITA_EAC:null;return n});
@@ -1363,6 +1371,10 @@ function ndPdf(C,o,n,hoje){const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:
 // ---------- Motor de projeção do site (premissas + itens) ----------
 const ENG=(()=>{
 const ORIG_AUTO=new Set(['Histograma x salário','Encargos CLT','Encargos ESTAG','Encargos PJ','Memória ACP','% Overhead x receita','% Contingência x receita']);
+// Overhead no incorrido (Matheus 02/12): mesma premissa do projetado (% Overhead × receita do mês), mesmo que estoure a meta da rubrica
+const ORIG_OVH_INC='% Overhead x receita incorrida';
+function ovhIncorrido(D,cfg){const pc=+pv(cfg).PCT_OVERHEAD||0;const g={};(D.receita||[]).forEach(x=>{if(x.MES<=D.ref&&x.TIPO!=='Eventual'){const k=x.OI+'|'+x.MES;g[k]=(g[k]||0)+x.VALOR}});
+  const out=[];Object.entries(g).forEach(([k,v])=>{const[o,m]=k.split('|');if(Math.abs(v*pc)>0.005)out.push({OI:o,MES:m,WBS:'01.04.01.01',TIPO:'REAL',ORIGEM:ORIG_OVH_INC,RATEIO:false,VALOR:v*pc})});return out}
 const mAdd=(m,k)=>{const[a,b]=m.split('-').map(Number);const d=new Date(Date.UTC(a,b-1+k,1));return d.toISOString().slice(0,7)};
 function pascoa(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return Date.UTC(y,mo-1,da)}
 function feriadosAno(cfg,y){const P=pv(cfg);const uf=String(P.UF_OBRA||'').trim().toUpperCase(),mun=String(P.MUN_OBRA||'').trim().toUpperCase();const s=new Set();
@@ -1444,8 +1456,8 @@ function calcular(D,cfg){
 // aplica sobre o custo do motor: troca as origens automáticas, troca a rubrica que tem itens e refaz o rateio do compartilhado
 function aplicar(D,cfg,CUS){
   const r=calcular(D,cfg);const SH=D.oi_sh;const ref=D.ref;
-  let C=CUS.filter(c=>!(c.TIPO==='PROJ'&&(c.RATEIO||ORIG_AUTO.has(c.ORIGEM)||r.comItens.has(c.OI+'|'+c.WBS))));
-  C=C.concat(r.rows);
+  let C=CUS.filter(c=>!(c.TIPO==='PROJ'&&(c.RATEIO||ORIG_AUTO.has(c.ORIGEM)||r.comItens.has(c.OI+'|'+c.WBS)))&&c.ORIGEM!==ORIG_OVH_INC);
+  C=C.concat(r.rows,ovhIncorrido(D,cfg));
   // rateio do compartilhado pela HH prevista de cada OI no mês
   const sh={};C.forEach(c=>{if(c.TIPO==='PROJ'&&c.OI===SH&&!c.RATEIO&&c.MES>ref){const k=c.MES+'|'+c.WBS;sh[k]=(sh[k]||0)+c.VALOR}});
   const novos=[];const out={};
@@ -1455,7 +1467,7 @@ function aplicar(D,cfg,CUS){
   Object.entries(out).forEach(([k,v])=>{const[m,w]=k.split('|');novos.push({OI:SH,MES:m,WBS:w,TIPO:'PROJ',ORIGEM:'ND interna projetada (saída)',RATEIO:true,VALOR:-v})});
   C=C.concat(novos);
   return Object.assign(r,{C})}
-return {calcular,aplicar,calendario,fator,itemMes,itemQtdMes,precoSw,pv,ORIG_AUTO,mAdd}})();
+return {calcular,aplicar,calendario,fator,itemMes,itemQtdMes,precoSw,pv,ORIG_AUTO,mAdd,ORIG_OVH_INC}})();
 
 
 // ---------- Projeções: premissas, tabelas e itens (admin) ----------
