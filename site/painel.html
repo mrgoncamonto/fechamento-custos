@@ -426,6 +426,7 @@ table.hist th.inc{border-right:1px solid var(--rule)}
   <div class="card" data-tela="hist">
     <h2>Histograma</h2>
     <p class="hint">Pessoas por mês, por equipe e função: <b>Prev.</b> = histograma; <b>Inc.</b> = incorrido (pessoa-mês pelo HH da FOPAG e dos PJs, na equipe e função da vaga que a pessoa ocupa). Incorrido em <span class="neg">vermelho</span> = acima do previsto. Clique na equipe para abrir as funções.</p>
+    <nav class="subtabs" role="tablist" id="histModo" hidden><button class="stab" role="tab" data-h="eq">Histograma × Incorrido</button><button class="stab" role="tab" data-h="fun">Meta × Histograma × Incorrido</button></nav>
     <div id="cHistW" class="chart tall" style="margin-bottom:18px"><canvas id="cHist"></canvas></div>
     <div id="histBox"></div>
   </div>
@@ -543,6 +544,12 @@ table.hist th.inc{border-right:1px solid var(--rule)}
 </script>
 <script>
 const D=/*__DATA__*/null;
+// 1054E e 1055E ocultos em todas as telas até chegar o histograma deles (Matheus 02/12). Os dados continuam no fechamento:
+// para mostrar de novo, esvaziar OI_OCULTAS. O consolidado fica sempre "parcial": o 1053E sai e cada obra leva a ND que recebeu
+// (a parte do 1053E que vai para as obras ocultas não entra).
+const OI_OCULTAS=['OI1054E','OI1055E'];
+if(D&&Array.isArray(D.ois)){D.ois_todas=D.ois.slice();D.ois=D.ois.filter(o=>!OI_OCULTAS.includes(o));
+  if(Array.isArray(D.avisos))D.avisos=D.avisos.filter(a=>!OI_OCULTAS.some(o=>String(a).startsWith(o)))}
 const fmt=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
 const fmt2=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2,minimumFractionDigits:2});
 const R=v=>v==null||isNaN(v)?'–':fmt.format(v);
@@ -645,18 +652,23 @@ function filtros(){
   let cx=document.getElementById('consSel');if(!cx){cx=document.createElement('div');cx.id='consSel';cx.className='conssel';f.insertAdjacentElement('afterend',cx)}
   cx.hidden=SEL!=='CONSOLIDADO';if(cx.hidden)return;
   cx.innerHTML='<span class="cl">Entram no consolidado:</span>'+D.ois.filter(o=>o!==D.oi_sh).map(o=>`<label class="chk"><input type="checkbox" value="${o}"${CSEL.includes(o)?' checked':''}> ${o}</label>`).join('')+
-    ' <button type="button" class="btnx" id="consTodas"'+(consTodas()?' style="visibility:hidden" tabindex="-1" aria-hidden="true"':'')+'>marcar todas</button>'+ii('cons.regra','Projetos no consolidado','Cada obra marcada entra com o seu resultado completo, inclusive a parte do '+D.oi_sh+' que ela recebe por ND gerencial (incorrido e projetado, pelas horas do histograma). O '+D.oi_sh+' não aparece aqui porque fica sempre zerado: todo o custo dele vai para as obras.');
+    ' <button type="button" class="btnx" id="consTodas"'+(D.ois.every(o=>CSEL.includes(o))?' style="visibility:hidden" tabindex="-1" aria-hidden="true"':'')+'>marcar todas</button>'+ii('cons.regra','Projetos no consolidado','Cada obra marcada entra com o seu resultado completo, inclusive a parte do '+D.oi_sh+' que ela recebe por ND gerencial (incorrido e projetado, pelas horas do histograma). O '+D.oi_sh+' não aparece aqui porque fica sempre zerado: todo o custo dele vai para as obras.');
   const grava=()=>{try{localStorage.setItem('painelEngCons',JSON.stringify(CSEL))}catch(e){};render()};
   cx.querySelectorAll('input').forEach(i=>i.onchange=()=>{const n=D.ois.filter(o=>o===D.oi_sh||(o===i.value?i.checked:CSEL.includes(o)));if(n.length<2){i.checked=true;return alert('Deixe pelo menos um projeto marcado.')}CSEL=n;grava()});
   const bt=document.getElementById('consTodas');if(bt)bt.onclick=()=>{CSEL=D.ois.slice();grava()};
 }
 let CSEL=(()=>{try{const v=JSON.parse(localStorage.getItem('painelEngCons')||'null');return Array.isArray(v)?v.filter(o=>D.ois.includes(o)):null}catch(e){return null}})();if(!CSEL||!CSEL.length)CSEL=D.ois.slice();if(!CSEL.includes(D.oi_sh))CSEL.push(D.oi_sh);
-const consTodas=()=>D.ois.every(o=>CSEL.includes(o));
+const consTodas=()=>(D.ois_todas||D.ois).every(o=>CSEL.includes(o));
 const sel=()=>SEL==='CONSOLIDADO'?D.ois.filter(o=>CSEL.includes(o)):[SEL];
 // com todas as OIs o rateio interno do compartilhado se anula e sai; com parte delas, cada obra leva a ND que recebeu
 // Consolidado com todas as OIs: rateio interno se anula e sai (custo do compartilhado aparece na rubrica de origem).
 // Consolidado parcial: o compartilhado sai inteiro e cada obra marcada leva só a ND que recebeu (senão a saída total do 1053E ficava negativa nas NDs sem a entrada das obras desmarcadas).
 const usa=c=>sel().includes(c.OI)&&!(SEL==='CONSOLIDADO'&&(consTodas()?c.RATEIO:c.OI===D.oi_sh));
+// Consolidado parcial: o HH do compartilhado (1053E) entra só na parte das obras marcadas, mês a mês,
+// pela HH de cada obra no mês (incorrido: HH real; projetado: HH do histograma) — mesma chave da ND gerencial.
+function hhUsa(os){os=os||sel();const parc=SEL==='CONSOLIDADO'&&!consTodas()&&os.includes(D.oi_sh);const L=D.hh.filter(x=>os.includes(x.OI));if(!parc)return L;
+  const tot={},mk={};D.hh.forEach(x=>{if(x.OI===D.oi_sh)return;const k=x.TIPO+'|'+x.MES;tot[k]=(tot[k]||0)+(+x.HH||0);if(os.includes(x.OI))mk[k]=(mk[k]||0)+(+x.HH||0)});
+  return L.map(x=>{if(x.OI!==D.oi_sh)return x;const k=x.TIPO+'|'+x.MES,f=tot[k]?(mk[k]||0)/tot[k]:0;return {...x,HH:(+x.HH||0)*f,VALOR:(+x.VALOR||0)*f,HH_HISTOGRAMA:x.HH_HISTOGRAMA==null?null:x.HH_HISTOGRAMA*f}})}
 function consAgreg(os){const rs=D.resumo.filter(r=>os.includes(r.OI));const base=D.resumo.find(r=>r.OI==='CONSOLIDADO')||rs[0]||{};const c={OI:'CONSOLIDADO',PARCIAL:true};
   Object.keys(base).forEach(k=>{if(k==='OI'||/^(MARGEM_|RS_HH_)/.test(k)||['OIS_ORCADAS','AVANCO_REAL','CUSTO_AVANCO','PARCIAL'].includes(k))return;c[k]=rs.reduce((t,r)=>t+(+r[k]||0),0)});
   c.AVANCO_REAL=null;c.CUSTO_AVANCO=null;c.MARGEM_AVANCO=null;
@@ -664,6 +676,9 @@ function consAgreg(os){const rs=D.resumo.filter(r=>os.includes(r.OI));const base
   const hp=rs.reduce((t,r)=>t+(+r.HH_PROJ||0),0);c.RS_HH_PROJ=hp?rs.reduce((t,r)=>t+(+r.RS_HH_PROJ||0)*(+r.HH_PROJ||0),0)/hp:null;
   const ms=[...new Set(D.hh.filter(x=>x.TIPO==='REAL'&&x.MES<=D.ref).map(x=>x.MES))].sort().slice(-(D.n_idx||3));let v=0,h=0;
   D.hh.forEach(x=>{if(x.TIPO==='REAL'&&os.includes(x.OI)&&ms.includes(x.MES)){v+=+x.VALOR||0;h+=+x.HH||0}});c.RS_HH_REAL_ULT=h?v/h:null;
+  if(os.includes(D.oi_sh)){const sh=D.resumo.find(r=>r.OI===D.oi_sh)||{};let hr=0,hp=0;hhUsa(os).forEach(x=>{if(x.OI!==D.oi_sh)return;if(x.TIPO==='REAL'&&x.MES<=D.ref)hr+=+x.HH||0;else if(x.TIPO!=='REAL'&&x.MES>D.ref)hp+=+x.HH||0});
+    c.HH_REAL=(c.HH_REAL||0)-(+sh.HH_REAL||0)+hr;c.HH_PROJ=(c.HH_PROJ||0)-(+sh.HH_PROJ||0)+hp;
+    const w=r=>r.OI===D.oi_sh?hp:(+r.HH_PROJ||0),tw=rs.reduce((t,r)=>t+w(r),0);c.RS_HH_PROJ=tw?rs.reduce((t,r)=>t+(+r.RS_HH_PROJ||0)*w(r),0)/tw:null}
   c.OIS_ORCADAS=rs.filter(r=>r.HH_ORCADO).map(r=>r.OI).join(',');
   ['EAC','PESSIMISTA','OTIMISTA','PROVAVEL'].forEach(k=>{const rv=c['RECEITA_'+k];c['MARGEM_'+k]=rv?(rv-c['CUSTO_'+k])/rv:null});
   c.MARGEM_INDICE_HH=c.RECEITA_EAC?(c.RECEITA_EAC-c.CUSTO_INDICE_HH)/c.RECEITA_EAC:null;
@@ -704,7 +719,7 @@ function hhLin(r){const f=v=>v?'R$ '+fmt2.format(v):'–';
   return '<table class="hhk"><tr><td>Orçado</td><td>'+f(r.RS_HH_ORCADO)+'</td><td></td></tr><tr><td>Incorrido</td><td>'+f(r.RS_HH_REAL_ULT)+'</td><td>'+dv(r.RS_HH_REAL_ULT,r.RS_HH_ORCADO)+'</td></tr><tr><td>Projetado</td><td>'+f(r.RS_HH_PROJ)+'</td><td>'+dv(r.RS_HH_PROJ,r.RS_HH_ORCADO)+'</td></tr></table>'}
 function kpis(){
   const r=res();const ct=D.contratos.find(c=>c.OI===SEL);
-  {const t=document.getElementById('ttl'),x=SEL==='CONSOLIDADO'&&!consTodas()?sel().map(o=>o.replace('OI','')).join(', '):'';
+  {const t=document.getElementById('ttl'),x=SEL==='CONSOLIDADO'&&!D.ois.every(o=>CSEL.includes(o))?sel().map(o=>o.replace('OI','')).join(', '):'';
    const tx=SEL==='CONSOLIDADO'?'Resultado da Engenharia – Consolidado':SEL+' – '+(ct?ct['Descrição']:'');
    t.textContent=tx;t.removeAttribute('title');const tl=document.getElementById('ttlx');document.getElementById('ttlx').hidden=true;window.__ttlx=x}
   const prov=SEL==='CONSOLIDADO'?D.contratos.filter(c=>c.AVISO_PAINEL&&sel().includes(c.OI)):(ct&&ct.AVISO_PAINEL?[ct]:[]);
@@ -762,10 +777,10 @@ function recComp(){
 
 function compOIs(){
   const card=document.getElementById('cardOIs');card.hidden=SEL!=='CONSOLIDADO';if(card.hidden)return;
-  const rows=D.resumo.map(r=>r.OI==='CONSOLIDADO'&&!consTodas()?consAgreg(CSEL):r);
+  const rows=D.resumo.filter(r=>r.OI==='CONSOLIDADO'||D.ois.includes(r.OI)).map(r=>r.OI==='CONSOLIDADO'&&!consTodas()?consAgreg(CSEL):r);
   let h='<tr><th>OI</th><th>Receita contrato</th><th>Receita EAC</th><th>Incorrido</th><th>Projetado</th><th>Custo EAC</th><th>Custo meta</th><th>Margem EAC</th><th>Margem meta</th><th>R$/HH orçado</th><th>R$/HH incorrido</th><th>R$/HH projetado</th><th>Risco custo pessoal</th></tr>';
   rows.forEach(r=>{const tot=r.OI==='CONSOLIDADO';
-    h+=`<tr class="${tot?'tot':''}${!tot&&!CSEL.includes(r.OI)?' fora-cons':''}"><td>${tot?'Consolidado'+(consTodas()?'':' (marcadas)'):'<a href="#" data-oi="'+r.OI+'">'+r.OI+'</a>'+((D.contratos.find(c=>c.OI===r.OI)||{}).AVISO_PAINEL?' <span class="tag" title="'+D.contratos.find(c=>c.OI===r.OI).AVISO_PAINEL+'">provisório</span>':'')}</td><td>${M(r.RECEITA_CONTRATO)}</td><td>${M(r.RECEITA_EAC)}</td><td>${M(r.CUSTO_INCORRIDO)}</td><td>${M(r.CUSTO_PROJ)}</td><td>${M(r.CUSTO_EAC)}</td><td>${M(r.CUSTO_META)}</td>
+    h+=`<tr class="${tot?'tot':''}${!tot&&!CSEL.includes(r.OI)?' fora-cons':''}"><td>${tot?'Consolidado'+(D.ois.every(o=>CSEL.includes(o))?'':' (marcadas)'):'<a href="#" data-oi="'+r.OI+'">'+r.OI+'</a>'+((D.contratos.find(c=>c.OI===r.OI)||{}).AVISO_PAINEL?' <span class="tag" title="'+D.contratos.find(c=>c.OI===r.OI).AVISO_PAINEL+'">provisório</span>':'')}</td><td>${M(r.RECEITA_CONTRATO)}</td><td>${M(r.RECEITA_EAC)}</td><td>${M(r.CUSTO_INCORRIDO)}</td><td>${M(r.CUSTO_PROJ)}</td><td>${M(r.CUSTO_EAC)}</td><td>${M(r.CUSTO_META)}</td>
     <td class="${r.MARGEM_EAC!=null&&r.MARGEM_META!=null?(r.MARGEM_EAC>=r.MARGEM_META?'pos':'neg'):''}">${P(r.MARGEM_EAC)}</td><td>${P(r.MARGEM_META)}</td><td>${r.RS_HH_ORCADO?fmt2.format(r.RS_HH_ORCADO):'–'}</td><td>${r.RS_HH_REAL_ULT?fmt2.format(r.RS_HH_REAL_ULT):'–'}</td><td>${r.RS_HH_PROJ?fmt2.format(r.RS_HH_PROJ):'–'}</td><td>${M(r.AJUSTE_INDICE_HH)}</td></tr>`});
   const t=document.getElementById('tOIs');t.innerHTML=h;
   t.querySelectorAll('a[data-oi]').forEach(a=>a.onclick=e=>{e.preventDefault();SEL=a.dataset.oi;render();scrollTo(0,0)});
@@ -801,11 +816,11 @@ function mensal(){
 
 function hh(){
   const ois=sel();const by={};
-  D.hh.forEach(h=>{if(!ois.includes(h.OI))return;const o=by[h.MES]||(by[h.MES]={hr:0,hp:0,hist:0,vr:0,vp:0});
+  const HU=hhUsa(ois);HU.forEach(h=>{const o=by[h.MES]||(by[h.MES]={hr:0,hp:0,hist:0,vr:0,vp:0});
     if(h.TIPO==='REAL'){o.hr+=h.HH;o.vr+=h.VALOR}else{o.hp+=h.HH;o.vp+=h.VALOR}});
   // histograma (previsto) para todos os meses
   const hist={};D.hh.forEach(h=>{if(ois.includes(h.OI)&&h.HH_HISTOGRAMA!=null){hist[h.MES]=(hist[h.MES]||0)}});
-  const seen=new Set();D.hh.forEach(h=>{const k=h.OI+h.MES;if(ois.includes(h.OI)&&h.HH_HISTOGRAMA!=null&&!seen.has(k)){seen.add(k);hist[h.MES]=(hist[h.MES]||0)+h.HH_HISTOGRAMA}});
+  const seen=new Set();HU.forEach(h=>{const k=h.OI+h.MES;if(h.HH_HISTOGRAMA!=null&&!seen.has(k)){seen.add(k);hist[h.MES]=(hist[h.MES]||0)+h.HH_HISTOGRAMA}});
   const ms=[...new Set([...Object.keys(by),...Object.keys(hist)])].sort();const L=ms.map(mesLbl);
   mk('cHH',{type:'line',data:{labels:L,datasets:[
     {label:'HH incorrido',data:ms.map(m=>m<=D.ref?(by[m]?.hr||0):null),borderColor:css('--s2'),borderWidth:2,pointRadius:0},
@@ -1128,7 +1143,7 @@ function radar(){
   const ois=sel();const r=res();
   const ms=[...new Set([...D.custo.filter(usa).map(c=>c.MES),...D.receita.filter(x=>ois.includes(x.OI)).map(x=>x.MES),...D.hh.filter(x=>ois.includes(x.OI)).map(x=>x.MES)])].filter(Boolean).sort();
   const iM=Object.fromEntries(ms.map((m,i)=>[m,i]));const N=ms.length;const zero=()=>new Array(N).fill(0);
-  const HH=zero();D.hh.forEach(x=>{if(!ois.includes(x.OI))return;if((x.TIPO==='REAL'&&x.MES<=D.ref)||(x.TIPO!=='REAL'&&x.MES>D.ref))HH[iM[x.MES]]+=x.HH||0});
+  const HH=zero();hhUsa(ois).forEach(x=>{if((x.TIPO==='REAL'&&x.MES<=D.ref)||(x.TIPO!=='REAL'&&x.MES>D.ref))HH[iM[x.MES]]+=x.HH||0});
   const ordem=['Contrato (preço global)','PPU (sob demanda)','Aditivos','Reajustes','Eventual'];const RC={};
   D.receita.forEach(x=>{if(!ois.includes(x.OI))return;const g=GRP(x.TIPO);(RC[g]||(RC[g]=zero()))[iM[x.MES]]+=x.VALOR});
   const CW={};D.custo.forEach(c=>{if(!usa(c))return;const w=c.WBS;const segs=w==='PENDENTE'?['PENDENTE']:w.split('.');
@@ -1148,7 +1163,9 @@ function radar(){
   const linha=(cls,item,descr,ir,ip,meta,arr,tog,extra)=>{const I=inc(arr),Pj=prj(arr),T=I+Pj;const lk=ADMIN&&D.lanc&&extra&&/data-k="(?!RG"|REC"|CUS")/.test(extra);
     return `<tr class="${cls}"${extra||''}><td class="c0${tog?' tog'+(tog==='o'?' open':''):''}">${item}</td><td class="c1">${descr}</td><td>${f2(ir)}</td><td>${f2(ip)}</td><td>${meta==null?'-':f0(meta)}</td><td>${meta==null?'-':f0(T-meta)}</td><td${lk&&Math.abs(I)>=0.5?' class="lk" data-m="*"':''}>${f0(I)}</td><td>${f0(Pj)}</td><td>${f0(T)}</td>`+arr.map((v,i)=>`<td class="${ms[i]<=ref?'mr':'mp'}${lk&&ms[i]<=ref&&Math.abs(v)>=0.5?' lk" data-m="'+ms[i]:''}">${f0(v)}</td>`).join('')+'</tr>'};
   // HH, margem, resultado
-  const hm=sel().reduce((t,o)=>{const x=D.resumo.find(q=>q.OI===o)||{};return t+(+x.HH_ORCADO||HH_META_FIX[o]||0)},0);h+=`<tr class="hh"><td class="c0"></td><td class="c1">HH${hm?' (meta)':''}</td><td></td><td></td><td>${hm?f0(hm):'-'}</td><td>${hm?f0(hhR+hhP-hm):'-'}</td><td>${f0(hhR)}</td><td>${f0(hhP)}</td><td>${f0(hhR+hhP)}</td>`+HH.map((v,i)=>`<td class="${ms[i]<=ref?'mr':'mp'}">${f0(v)}</td>`).join('')+'</tr>';
+  // parcial: a meta fixa do 1053E entra na proporção do HH meta das obras marcadas
+  const hmO=o=>+(D.resumo.find(q=>q.OI===o)||{}).HH_ORCADO||0,hmF=SEL==='CONSOLIDADO'&&!consTodas()?(()=>{const a=(D.ois_todas||D.ois).filter(o=>o!==D.oi_sh).reduce((t,o)=>t+hmO(o),0);return a?sel().filter(o=>o!==D.oi_sh).reduce((t,o)=>t+hmO(o),0)/a:0})():1;
+  const hm=sel().reduce((t,o)=>t+(hmO(o)||(HH_META_FIX[o]||0)*(o===D.oi_sh?hmF:1)),0);h+=`<tr class="hh"><td class="c0"></td><td class="c1">HH${hm?' (meta)':''}</td><td></td><td></td><td>${hm?f0(hm):'-'}</td><td>${hm?f0(hhR+hhP-hm):'-'}</td><td>${f0(hhR)}</td><td>${f0(hhP)}</td><td>${f0(hhR+hhP)}</td>`+HH.map((v,i)=>`<td class="${ms[i]<=ref?'mr':'mp'}">${f0(v)}</td>`).join('')+'</tr>';
   const RI=inc(recT),RP=prj(recT),CI_=inc(cusT),CP_=prj(cusT);
   h+=`<tr class="mg"><td class="c0"></td><td class="c1">MARGEM DE LUCRO</td><td></td><td></td><td>${pc(metaR?(metaR-metaC)/metaR:null)}</td><td></td><td>${pc(RI?(RI-CI_)/RI:null)}</td><td>${pc(RP?(RP-CP_)/RP:null)}</td><td>${pc(RI+RP?((RI+RP)-(CI_+CP_))/(RI+RP):null)}</td>`+res_.map((v,i)=>`<td class="${ms[i]<=ref?'mr':'mp'}">${pc(recT[i]?v/recT[i]:null)}</td>`).join('')+'</tr>';
   // árvore de grupos: RG > (REC > receitas) e (CUSTOS TOTAIS > rubricas); todos recolhem/expandem
@@ -1178,11 +1195,52 @@ function radar(){
 let HIST_ABERTO=new Set();
 const EQN={CIVIL:'Civil',TUBULACAO:'Tubulação',ELETRICA:'Elétrica',MECANICA:'Mecânica',INSTRUMENTACAO:'Instrumentação',PROCESSO:'Processo',PLANEJAMENTO:'Planejamento',COORDENACAO:'Coordenação',SISTEMAS:'Sistemas',TELECOM:'Telecom',INOVACAO:'Inovação',ADMINISTRACAO:'Administração',SEGURANCA:'Segurança',HVAC:'HVAC',GERENCIA:'Gerência'};
 const eqn=e=>EQN[e]||e;
+// Comparativo por função: Meta (orçamento, de-para p/ as funções do histograma) × Histograma (Prev.) × Incorrido
+let HIST_MODO=(()=>{try{return sessionStorage.getItem('painelHistModo')||'eq'}catch(e){return 'eq'}})();
+const fCmp=f=>{f=String(f||'').trim();return (D.func_cmp||{})[f]||f};
+function histFun(box){
+  const ois=sel(),fq=v=>!v||Math.abs(v)<0.005?'':(Math.abs(v-Math.round(v))<0.005?String(Math.round(v)):v.toFixed(1).replace('.',','));
+  const P=(D.hist||[]).filter(x=>ois.includes(x.OI)),R=(D.hist_real||[]).filter(x=>ois.includes(x.OI)&&x.MES<=D.ref),Mt=(D.hist_meta||[]).filter(x=>ois.includes(x.OI));
+  const ms=[...new Set([...P,...R,...Mt].map(x=>x.MES))].sort();const iM=Object.fromEntries(ms.map((m,i)=>[m,i]));const N=ms.length;const z=()=>new Array(N).fill(0);
+  // equipe (disciplina) -> função; a meta já vem distribuída pelo motor entre as senioridades previstas da equipe
+  const E={};const nv=()=>({m:z(),p:z(),r:z(),f:{}});const add=(x,k)=>{const eq=x.EQUIPE||'SEM EQUIPE',f=fCmp(x.FUNCAO);const e=E[eq]||(E[eq]=nv());e[k][iM[x.MES]]+=x.FTE;const o=e.f[f]||(e.f[f]={m:z(),p:z(),r:z()});o[k][iM[x.MES]]+=x.FTE};
+  Mt.forEach(x=>add(x,'m'));P.forEach(x=>add(x,'p'));R.forEach(x=>add(x,'r'));
+  const sm=a=>a.reduce((s,v)=>s+v,0),T={m:z(),p:z(),r:z()};Object.values(E).forEach(o=>['m','p','r'].forEach(k=>o[k].forEach((v,i)=>T[k][i]+=v)));
+  const eqs=Object.keys(E).sort((a,b)=>(a==='SEM VAGA')-(b==='SEM VAGA')||sm(E[b].m)+sm(E[b].p)-sm(E[a].m)-sm(E[a].p));
+  const MESN=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'],pas=m=>m<=D.ref;
+  const anos=[];ms.forEach(m=>{const a=m.slice(0,4),w=pas(m)?3:2;if(!anos.length||anos[anos.length-1][0]!==a)anos.push([a,w]);else anos[anos.length-1][1]+=w});
+  let h='<thead><tr><th class="c1" rowspan="3">EQUIPE / FUNÇÃO</th><th rowspan="3">PESSOA-MÊS<br>META</th><th rowspan="3">PESSOA-MÊS<br>HISTOGRAMA</th><th rowspan="3">HIST. − META</th>'+anos.map(([a,n])=>`<th colspan="${n}" class="ano">${a}</th>`).join('')+'</tr><tr>'+
+    ms.map(m=>`<th colspan="${pas(m)?3:2}" class="mr">${MESN[+m.slice(5)-1]}</th>`).join('')+'</tr><tr>'+
+    ms.map(m=>'<th class="mr sub">Meta</th><th class="mr sub">Prev.</th>'+(pas(m)?'<th class="mr sub inc">Inc.</th>':'')).join('')+'</tr></thead><tbody>';
+  const cel=(o,i)=>{const mt=o.m[i],p=o.p[i];let c=`<td class="mr">${fq(mt)}</td><td class="mr${p-mt>=0.05?' acima':''}">${fq(p)}</td>`;
+    if(pas(ms[i])){const r=o.r[i],d=r-Math.max(mt,0);c+=`<td class="mr inc${Math.abs(r-p)>=0.05?(r>p?' acima':' abaixo'):''}">${fq(r)||(p||mt?'0':'')}</td>`}return c};
+  const dif=o=>{const d=sm(o.p)-sm(o.m);return `<td class="${d>0.05?'neg':d<-0.05?'pos':''}">${Math.abs(d)<0.05?'–':(d>0?'+':'')+fq(d)}</td>`};
+  const lin=(cls,nm,o,extra,tog)=>`<tr class="${cls}"${extra||''}><td class="c1${tog?' tog'+(tog==='o'?' open':''):''}">${nm}</td><td>${fq(sm(o.m))||'–'}</td><td>${fq(sm(o.p))||'–'}</td>${dif(o)}`+ms.map((m,i)=>cel(o,i)).join('')+'</tr>';
+  const tem=o=>[o.m,o.p,o.r].some(a=>a.some(v=>Math.abs(v)>0.005)),sem=o=>sm(o.m)<0.005?' <span class="hint">(sem meta)</span>':'';
+  h+=lin('tt','EFETIVO TOTAL (pessoas)',T);
+  eqs.forEach(e=>{if(!tem(E[e]))return;const ab=HIST_ABERTO.has(e);h+=lin('l2',(e==='SEM VAGA'?'SEM VAGA NO HISTOGRAMA':esc(eqn(e).toUpperCase()))+sem(E[e]),E[e],` data-e="${e}"`,ab?'o':'c');
+    Object.keys(E[e].f).sort((a,b)=>sm(E[e].f[b].m)+sm(E[e].f[b].p)-sm(E[e].f[a].m)-sm(E[e].f[a].p)).forEach(f=>{const o=E[e].f[f];if(tem(o))h+=lin('l4','&nbsp;&nbsp;&nbsp;'+esc(f)+sem(o),o,ab?'':' hidden')})});
+  const semMeta=ois.filter(o=>o!==D.oi_sh&&!Mt.some(x=>x.OI===o));
+  box.innerHTML=(semMeta.length?`<p class="hint">Sem histograma meta: ${semMeta.join(', ')}.</p>`:'')+'<div class="tbl-wrap radar-wrap"><table class="acp hist" id="tHist">'+h+'</tbody></table></div><p class="hint">Meta = histograma do orçamento (pessoas por mês). Cada disciplina da meta vai para a equipe do histograma (Civil → CIVIL…) e a meta de cada função (Projetista, Engenheiro…) é dividida entre as senioridades previstas no histograma daquela equipe, na proporção das pessoas-mês (de-para na BASE, aba DE_PARA_FUNCAO). Clique na equipe para abrir as funções. Prev. em vermelho = acima da meta; Inc. em vermelho = acima do previsto.</p>';
+  const t=document.getElementById('tHist');requestAnimationFrame(()=>congela(t,[0,1,2,3]));
+  box.querySelectorAll('td.tog').forEach(td=>td.onclick=()=>{const e=td.parentElement.dataset.e;HIST_ABERTO.has(e)?HIST_ABERTO.delete(e):HIST_ABERTO.add(e);histograma()});
+  return {ms,T};
+}
 function histograma(){
   const ois=sel();const rows=(D.hist||[]).filter(x=>ois.includes(x.OI));const rr=(D.hist_real||[]).filter(x=>ois.includes(x.OI)&&x.MES<=D.ref);
   const box=document.getElementById('histBox');
   if(!rows.length&&!rr.length){box.innerHTML='<div class="empty">Sem histograma para esta visão.</div>';document.getElementById('cHistW').style.display='none';return}
   document.getElementById('cHistW').style.display='';
+  {const nv=document.getElementById('histModo');const tem=(D.hist_meta||[]).length>0;nv.hidden=!tem;if(!tem)HIST_MODO='eq';
+   nv.querySelectorAll('button').forEach(x=>{x.setAttribute('aria-selected',x.dataset.h===HIST_MODO);x.onclick=()=>{HIST_MODO=x.dataset.h;try{sessionStorage.setItem('painelHistModo',HIST_MODO)}catch(e){};histograma()}})}
+  const MTo=(D.hist_meta||[]).filter(x=>sel().includes(x.OI));
+  if(HIST_MODO==='fun'){const {ms:fm,T:ft}=histFun(box);
+    mk('cHist',{type:'bar',data:{labels:fm.map(mesLbl),datasets:[
+      {type:'line',label:'Meta (orçamento)',data:ft.m,borderColor:css('--s3'),backgroundColor:css('--s3'),borderDash:[6,4],order:0},
+      {type:'line',label:'Previsto no histograma',data:ft.p,borderColor:css('--s2'),backgroundColor:css('--s2'),order:0},
+      {label:'Incorrido (FOPAG + PJ)',data:fm.map((m,i)=>m<=D.ref?ft.r[i]:null),backgroundColor:css('--s1'),order:1}]},
+      options:{scales:{y:{ticks:{callback:v=>fmt.format(v)}}},plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.raw==null?'':String(Math.round(c.raw*10)/10).replace('.',','))+' pessoas'}}}}});
+    return}
   const ms=[...new Set([...rows,...rr].map(x=>x.MES))].sort();const iM=Object.fromEntries(ms.map((m,i)=>[m,i]));const N=ms.length;const z=()=>new Array(N).fill(0);
   const E={};const add=(x,k)=>{const e=E[x.EQUIPE]||(E[x.EQUIPE]={p:z(),r:z(),f:{}});e[k][iM[x.MES]]+=x.FTE;const f=e.f[x.FUNCAO]||(e.f[x.FUNCAO]={p:z(),r:z()});f[k][iM[x.MES]]+=x.FTE};
   rows.forEach(x=>add(x,'p'));rr.forEach(x=>add(x,'r'));
@@ -1206,6 +1264,7 @@ function histograma(){
   box.querySelectorAll('td.tog').forEach(td=>td.onclick=()=>{const e=td.parentElement.dataset.e;HIST_ABERTO.has(e)?HIST_ABERTO.delete(e):HIST_ABERTO.add(e);histograma()});
   // gráfico: previsto (linha) × incorrido (barras), em pessoas por mês
   mk('cHist',{type:'bar',data:{labels:ms.map(mesLbl),datasets:[
+    ...(MTo.length?[{type:'line',label:'Meta (orçamento)',data:ms.map(m=>MTo.filter(x=>x.MES===m).reduce((a,x)=>a+x.FTE,0)),borderColor:css('--s3'),backgroundColor:css('--s3'),borderDash:[6,4],order:0}]:[]),
     {type:'line',label:'Previsto no histograma',data:TP,borderColor:css('--s2'),backgroundColor:css('--s2'),order:0},
     {label:'Incorrido (FOPAG + PJ)',data:ms.map((m,i)=>pas(m)?TR[i]:null),backgroundColor:css('--s1'),order:1}]},
     options:{scales:{y:{ticks:{callback:v=>fmt.format(v)}}},plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+fq(c.raw)+' pessoas'}}}}});
@@ -1803,7 +1862,7 @@ function xlsxBlob(sheets){
   return new Blob([...parts,...cen,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 const xlMes=m=>{if(typeof m!=='string')return null;const[a,b]=m.split('-');return (Date.UTC(+a,+b-1,1)-Date.UTC(1899,11,30))/864e5};
-function exportarExcel(){
+function exportarExcel(){const VIS=o=>D.ois.includes(o);
   aplicaEV();
   const ref=mesLbl(D.ref),titulo='Resultado da Engenharia – fechamento '+ref,sub='Gerado em '+D.gerado+' · Receita eventual '+(EV?'INCLUÍDA':'não incluída')+' · Valores em R$';
   const ordem=[...D.ois,'CONSOLIDADO'];const rs=ordem.map(o=>o==='CONSOLIDADO'&&!consTodas()?consAgreg(CSEL):D.resumo.find(r=>r.OI===o)).filter(Boolean);
@@ -1814,24 +1873,24 @@ function exportarExcel(){
   const cen={name:'Cenários',titulo:'Margem por cenário – '+ref,sub,cols:[['OI','t',14],['Cenário','t',16],['Receita','n'],['Custo','n'],['Resultado','n'],['Margem','p',11]],rows:[]};
   rs.forEach(r=>cens.forEach(([n,kr,kc])=>{let rv=r[kr];if(n==='Meta')rv=(r.RECEITA_CONTRATO||0)+(r.RECEITA_PPU||0);const cv=r[kc];
     cen.rows.push({b:r.OI==='CONSOLIDADO',c:[r.OI==='CONSOLIDADO'?'Consolidado':r.OI,n,rv,cv||null,cv?rv-cv:null,cv&&rv?(rv-cv)/rv:null]})}));
-  const rc={};D.receita.forEach(x=>{const k=x.OI+'|'+GRP(x.TIPO);const o=rc[k]||(rc[k]={oi:x.OI,g:GRP(x.TIPO),r:0,p:0});if(x.MES<=D.ref)o.r+=x.VALOR;else o.p+=x.VALOR});
+  const rc={};D.receita.forEach(x=>{if(!VIS(x.OI))return;const k=x.OI+'|'+GRP(x.TIPO);const o=rc[k]||(rc[k]={oi:x.OI,g:GRP(x.TIPO),r:0,p:0});if(x.MES<=D.ref)o.r+=x.VALOR;else o.p+=x.VALOR});
   const receita={name:'Receita',titulo:'Composição da receita – '+ref,sub,cols:[['OI','t',14],['Componente','t',26],['Reconhecida até '+ref,'n'],['A reconhecer','n'],['Total','n']],
     rows:Object.values(rc).sort((a,b)=>a.oi<b.oi?-1:a.oi>b.oi?1:0).map(o=>[o.oi,o.g,o.r,o.p,o.r+o.p])};
-  const ru={};D.custo.forEach(c=>{const k=c.OI+'|'+c.WBS;const o=ru[k]||(ru[k]={oi:c.OI,w:c.WBS,inc:0,pj:0,meta:0});o[c.TIPO==='REAL'?'inc':'pj']+=c.VALOR});
-  D.meta.forEach(m=>{const k=m.OI+'|'+m.WBS;const o=ru[k]||(ru[k]={oi:m.OI,w:m.WBS,inc:0,pj:0,meta:0});o.meta+=m.VALOR});
+  const ru={};D.custo.forEach(c=>{if(!VIS(c.OI))return;const k=c.OI+'|'+c.WBS;const o=ru[k]||(ru[k]={oi:c.OI,w:c.WBS,inc:0,pj:0,meta:0});o[c.TIPO==='REAL'?'inc':'pj']+=c.VALOR});
+  D.meta.forEach(m=>{if(!VIS(m.OI))return;const k=m.OI+'|'+m.WBS;const o=ru[k]||(ru[k]={oi:m.OI,w:m.WBS,inc:0,pj:0,meta:0});o.meta+=m.VALOR});
   const n2=w=>w.split('.').slice(0,2).join('.');
   const rub={name:'Rubricas',titulo:'Custos por rubrica – '+ref,sub:sub+' · OI1053E aparece com as saídas de rateio (negativas): a soma das OIs é o consolidado.',cols:[['OI','t',14],['Grupo','t',30],['WBS','t',14],['Rubrica','t',40],['Meta','n'],['Incorrido','n'],['Projetado','n'],['EAC','n'],['EAC − Meta','n']],
     rows:Object.values(ru).filter(o=>Math.abs(o.inc)+Math.abs(o.pj)+Math.abs(o.meta)>=1).sort((a,b)=>(a.oi+a.w)<(b.oi+b.w)?-1:1).map(o=>[o.oi,o.w==='GLOBAL'?'Meta global':(n2(o.w)+' '+(desc[n2(o.w)]||'')),o.w,o.w==='GLOBAL'?'Meta global sem abertura':(desc[o.w]||(o.w==='PENDENTE'?'WBS pendente':'')),o.meta||null,o.inc,o.pj,o.inc+o.pj,o.meta?o.inc+o.pj-o.meta:null])};
   const mm={};const gm=(oi,m)=>{const k=oi+'|'+m;return mm[k]||(mm[k]={oi,m,ci:0,cp:0,r:0,hr:0,hp:0,hh:null})};
-  D.custo.forEach(c=>{const o=gm(c.OI,c.MES);if(c.TIPO==='REAL')o.ci+=c.VALOR;else o.cp+=c.VALOR});
-  D.receita.forEach(x=>{gm(x.OI,x.MES).r+=x.VALOR});
-  const sh=new Set();D.hh.forEach(h=>{const o=gm(h.OI,h.MES);if(h.TIPO==='REAL')o.hr+=h.HH;else o.hp+=h.HH;const k=h.OI+h.MES;if(h.HH_HISTOGRAMA!=null&&!sh.has(k)){sh.add(k);o.hh=(o.hh||0)+h.HH_HISTOGRAMA}});
+  D.custo.forEach(c=>{if(!VIS(c.OI))return;const o=gm(c.OI,c.MES);if(c.TIPO==='REAL')o.ci+=c.VALOR;else o.cp+=c.VALOR});
+  D.receita.forEach(x=>{if(!VIS(x.OI))return;gm(x.OI,x.MES).r+=x.VALOR});
+  const sh=new Set();D.hh.forEach(h=>{if(!VIS(h.OI))return;const o=gm(h.OI,h.MES);if(h.TIPO==='REAL')o.hr+=h.HH;else o.hp+=h.HH;const k=h.OI+h.MES;if(h.HH_HISTOGRAMA!=null&&!sh.has(k)){sh.add(k);o.hh=(o.hh||0)+h.HH_HISTOGRAMA}});
   const mensal={name:'Mensal',titulo:'Custo, receita e HH por mês – '+ref,sub:sub+' · Até '+ref+' = incorrido; depois = projetado.',cols:[['OI','t',14],['Mês','m',10],['Situação','t',12],['Custo incorrido','n'],['Custo projetado','n'],['Receita','n'],['HH incorrido','n'],['HH projetado','n'],['HH histograma','n']],
     rows:Object.values(mm).filter(o=>Math.abs(o.ci)+Math.abs(o.cp)+Math.abs(o.r)+o.hr+o.hp+(o.hh||0)>0.5).sort((a,b)=>(a.oi+a.m)<(b.oi+b.m)?-1:1).map(o=>[o.oi,xlMes(o.m),o.m<=D.ref?'Incorrido':'Projetado',o.ci||null,o.cp||null,o.r||null,o.hr||null,o.hp||null,o.hh])};
   const proj={name:'Projeção',titulo:'De onde vem a projeção – '+ref,sub,cols:[['OI','t',14],['Origem','t',34],['Item','t',44],['Quantidade','d',12],['Unidade','t',12],['Valor','n'],['Início','m',10],['Fim','m',10]],
-    rows:(D.comp||[]).slice().sort((a,b)=>(a.OI+a.ORIGEM+a.ITEM)<(b.OI+b.ORIGEM+b.ITEM)?-1:1).map(c=>[c.OI,c.ORIGEM,c.ITEM,c.QTD,c.UN,c.VALOR,xlMes(c.INI),xlMes(c.FIM)])};
+    rows:(D.comp||[]).filter(c=>VIS(c.OI)).sort((a,b)=>(a.OI+a.ORIGEM+a.ITEM)<(b.OI+b.ORIGEM+b.ITEM)?-1:1).map(c=>[c.OI,c.ORIGEM,c.ITEM,c.QTD,c.UN,c.VALOR,xlMes(c.INI),xlMes(c.FIM)])};
   const rat={name:'Rateio '+D.oi_sh,titulo:'Rateio do '+D.oi_sh+': previsto × incorrido – '+ref,sub:'Incorrido = NDs internas (pessoa-mês). Chave HH = custo do mês do '+D.oi_sh+' × participação da OI nas horas do histograma.',cols:[['OI','t',14],['Mês','m',10],['Rateio incorrido','n'],['Pela chave HH','n'],['Incorrido − chave','n'],['Previsão anterior','n'],['Incorrido − previsão','n']],
-    rows:(D.rateio||[]).map(r=>[r.OI,xlMes(r.MES),r.ND_REAL,r.CHAVE_HH,r.DIF_ND_x_CHAVE,r.PREVISTO,r.DIF_ND_x_PREVISTO])};
+    rows:(D.rateio||[]).filter(r=>VIS(r.OI)).map(r=>[r.OI,xlMes(r.MES),r.ND_REAL,r.CHAVE_HH,r.DIF_ND_x_CHAVE,r.PREVISTO,r.DIF_ND_x_PREVISTO])};
   const domSheet=(nome,id,tit,nt)=>{const t=document.getElementById(id);if(!t)return null;const trs=[...t.querySelectorAll('tr')];
     const num=x=>{const s=x.replace(/\s/g,'').replace(/^[+−-]?$/,'');if(!s)return null;const neg=/^[−-]/.test(s);const pct=s.endsWith('%');const v=parseFloat(s.replace(/[−-]/,'').replace(/%$/,'').replace(/\./g,'').replace(',','.'));if(isNaN(v)||/[a-zA-Z]/.test(s))return x.trim();return pct?{v:(neg?-v:v)/100,f:'p'}:(neg?-v:v)};
     const head=trs.filter(r=>r.parentElement.tagName==='THEAD');const body=trs.filter(r=>r.parentElement.tagName!=='THEAD'&&!r.classList.contains('sp'));
