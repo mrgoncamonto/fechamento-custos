@@ -1233,11 +1233,12 @@ let CUS1=null,RES1=null,COMP1=null;
 // ---------- Visão Alexsander (orientação da diretoria, 02/12/2026) ----------
 // Mesmo fechamento, com: aditivos com custo = receita; PJ com os encargos de CLT; sem créditos de PIS/COFINS gerados por PJ;
 // impostos sobre a receita (ISS 5% + PIS/COFINS 9,25%), no incorrido e no projetado. A visão real continua sendo a padrão.
-const ALEX={ISS:0.05,PISCOF:0.0925,W_ADIT:'01.04.01.03'};
+// Aditivo = 50% gratificação (PLR, já no custo pago/a pagar) + 50% parte da Monto: na visão, a parte da Monto vira custo (Matheus 02/12)
+const ALEX={ISS:0.05,PISCOF:0.0925,W_ADIT:'01.04.01.03',PCT_ADIT:0.5};
 // visao_fixa 'alex_gerada' = versão já calculada e gravada à parte (perfil alexsander no banco): só mostra, sem botão e sem recalcular
 const ALEX_FIXA=D.visao_fixa==='alex'||D.visao_fixa==='alex_gerada';
 let ALEX_ON=D.visao_fixa==='alex'||(!ALEX_FIXA&&(()=>{try{return sessionStorage.getItem('painelAlex')==='1'}catch(e){return false}})());
-if(D.estrutura&&!D.estrutura.some(e=>e.WBS===ALEX.W_ADIT)){const i=D.estrutura.findIndex(e=>e.WBS==='01.04.01.02');D.estrutura.splice(i<0?D.estrutura.length:i+1,0,{WBS:ALEX.W_ADIT,DESCRICAO:'Custo dos aditivos (= receita)',NIVEL:4})}
+if(D.estrutura&&!D.estrutura.some(e=>e.WBS===ALEX.W_ADIT)){const i=D.estrutura.findIndex(e=>e.WBS==='01.04.01.02');D.estrutura.splice(i<0?D.estrutura.length:i+1,0,{WBS:ALEX.W_ADIT,DESCRICAO:'Custo dos aditivos (parte da Monto = 50% da receita)',NIVEL:4})}
 function alexRows(C){const SH=D.oi_sh,ref=D.ref,A=D.alex||{},out=[];
   const push=(OI,MES,WBS,TIPO,ORIGEM,RATEIO,VALOR)=>{if(Math.abs(VALOR)>0.005)out.push({OI,MES,WBS,TIPO,ORIGEM,RATEIO,VALOR})};
   const key={};(A.key||[]).forEach(k=>{(key[k.MES]||(key[k.MES]={}))[k.OI]=k.PCT});
@@ -1248,8 +1249,8 @@ function alexRows(C){const SH=D.oi_sh,ref=D.ref,A=D.alex||{},out=[];
     let k=tipo==='REAL'?kMes(m):chaveMes(ch,m);const t0=Object.values(k).reduce((a,x)=>a+x,0);if(!t0)return;let t=0;
     Object.entries(k).forEach(([d,x])=>{const val=v*x/t0;push(d,m,w,tipo,orig+' (rateio '+SH+')',true,val);t+=val});
     push(SH,m,w.startsWith('01.01')?'01.02.05.01':'01.02.05.02',tipo,orig+' (saída '+SH+')',true,-t)};
-  // 1) aditivos: custo = receita
-  (D.receita||[]).forEach(x=>{if(String(x.TIPO).startsWith('Aditivos'))push(x.OI,x.MES,ALEX.W_ADIT,x.MES<=ref?'REAL':'PROJ','Visão Alexsander: aditivo com custo = receita',false,x.VALOR)});
+  // 1) aditivos: a metade da Monto vira custo (a outra metade é PLR)
+  (D.receita||[]).forEach(x=>{if(String(x.TIPO).startsWith('Aditivos'))push(x.OI,x.MES,ALEX.W_ADIT,x.MES<=ref?'REAL':'PROJ','Visão Alexsander: aditivo, parte da Monto como custo',false,x.VALOR*ALEX.PCT_ADIT)});
   // 2) impostos sobre a receita (substitui o ISS lançado/projetado)
   C.forEach(c=>{if(c.WBS==='01.04.02.01')push(c.OI,c.MES,c.WBS,c.TIPO,'Visão Alexsander: retira o imposto original',c.RATEIO,-c.VALOR)});
   const g={};(D.receita||[]).forEach(x=>{if(x.TIPO==='Eventual')return;const k=x.OI+'|'+x.MES;g[k]=(g[k]||0)+x.VALOR});
@@ -1268,7 +1269,7 @@ function alexRows(C){const SH=D.oi_sh,ref=D.ref,A=D.alex||{},out=[];
   return out}
 function alexBarra(){const b=document.getElementById('alexBtn'),n=document.getElementById('alexNota');
   if(b){b.hidden=ALEX_FIXA;b.classList.toggle('pri',ALEX_ON);b.textContent=ALEX_ON?'Visão Alexsander: ligada':'Visão Alexsander: desligada';b.setAttribute('aria-pressed',ALEX_ON?'true':'false')}
-  if(n){n.hidden=!ALEX_ON||ALEX_FIXA;n.innerHTML='<b>Visão Alexsander ligada.</b> Aditivos com custo = receita · PJ com os encargos de CLT · sem créditos de PIS/COFINS de PJ · ISS 5% + PIS/COFINS 9,25% sobre a receita (incorrido e projetado). <a href="#" id="alexOff">Voltar aos números reais</a>';
+  if(n){n.hidden=!ALEX_ON||ALEX_FIXA;n.innerHTML='<b>Visão Alexsander ligada.</b> Aditivos: parte da Monto (50%) como custo · PJ com os encargos de CLT · sem créditos de PIS/COFINS de PJ · ISS 5% + PIS/COFINS 9,25% sobre a receita (incorrido e projetado). <a href="#" id="alexOff">Voltar aos números reais</a>';
     const o=document.getElementById('alexOff');if(o)o.onclick=e=>{e.preventDefault();alexSet(false)}}}
 // Gera a versão do Alexsander e grava à parte (perfil 'alexsander'): ele só lê essa linha (RLS), sem os números reais.
 async function alexGerar(){const st=window.__alexStore;if(!st)return;
