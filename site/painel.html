@@ -1155,7 +1155,7 @@ function histograma(){
   const eqs=Object.keys(E).sort((a,b)=>(a==='SEM VAGA')-(b==='SEM VAGA')||sm(E[b].p)-sm(E[a].p));
   const TP=z(),TR=z();eqs.forEach(e=>{E[e].p.forEach((v,i)=>TP[i]+=v);E[e].r.forEach((v,i)=>TR[i]+=v)});
   const fq=v=>!v||Math.abs(v)<0.005?'':(Math.abs(v-Math.round(v))<0.005?String(Math.round(v)):v.toFixed(1).replace('.',','));
-  const MESN=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];const pas=m=>m<=D.ref;
+  const MESN=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];const temR=Array.isArray(D.hist_real);const pas=m=>temR&&m<=D.ref;
   const anos=[];ms.forEach(m=>{const a=m.slice(0,4),w=pas(m)?2:1;if(!anos.length||anos[anos.length-1][0]!==a)anos.push([a,w]);else anos[anos.length-1][1]+=w});
   let h='<thead><tr><th class="c1" rowspan="3">EQUIPE / FUNÇÃO</th><th rowspan="3">PICO<br>PREVISTO</th><th rowspan="3">PESSOA-MÊS<br>PREVISTO</th>'+anos.map(([a,n])=>`<th colspan="${n}" class="ano">${a}</th>`).join('')+'</tr><tr>'+
     ms.map(m=>pas(m)?`<th colspan="2" class="mr">${MESN[+m.slice(5)-1]}</th>`:`<th rowspan="2" class="mp">${MESN[+m.slice(5)-1]}</th>`).join('')+'</tr><tr>'+
