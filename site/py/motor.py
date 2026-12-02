@@ -102,11 +102,13 @@ for c in range(19, h.shape[1]):
         prevcols[pd.Timestamp(d)] = c
 hd = h.iloc[4:].copy()
 hd = hd[hd[1].isin(OIS)]
+_pvh = []  # vaga ocupada por pessoa/mês (para o incorrido por função)
 _hv = []  # histograma para a tela (obra x equipe x função x mês, em pessoas; sem nomes)
 for _, r in hd.iterrows():
     for m, c in prevcols.items():
         q = pd.to_numeric(r[c], errors='coerce')
         if q and q > 0: _hv.append((r[1], str(r[3]).strip().upper(), str(r[8]).strip(), m, float(q)))
+        if q and q > 0: _pvh.append((r[10], r[1], str(r[3]).strip().upper(), str(r[8]).strip(), m, float(q)))
 hist_tela = pd.DataFrame(_hv, columns=['OI', 'EQUIPE', 'FUNCAO', 'MES', 'FTE']).groupby(['OI', 'EQUIPE', 'FUNCAO', 'MES'], as_index=False).FTE.sum()
 hd = hd[~hd[8].astype(str).str.contains('Subcontratado', case=False, na=False)]  # terceiros: custo via FORNECEDORES (MF)
 regime = dict(zip(func.SIGLA, func.REGIME)); salario = dict(zip(func.SIGLA, func.SALARIO))
@@ -274,7 +276,7 @@ if len(tip):
                 proj.append(_po[['OI', 'MES', 'VALOR']].assign(WBS=t.WBS, ORIGEM='TI: licenças por pessoa', ITEM=f'Licenças (sem {_exc}) por pessoa', QTD=_po.FTE, UN='pessoa-mês'))
                 ti_idx.append(dict(WBS=t.WBS, DESCRICAO=t.DESCRICAO + ' (' + ', '.join(sorted(set(_po.OI))) + ')', REGRA=t.REGRA, GASTO_BASE=gasto, BASE=base_,
                                    UNIDADE=un, VALOR_UNIT=v, PROJETADO=_po.VALOR.sum()))
-                avisos.append(f"TI {t.WBS} {t.DESCRICAO} ({', '.join(sorted(set(_po.OI)))}): R$ {v:,.0f} por pessoa-mês (realizado R$ {gasto:,.0f} ÷ {base_:,.0f} pessoa-mês do histograma); projetado R$ {_po.VALOR.sum():,.0f}.")
+                avisos.append(f"TI {t.WBS} {t.DESCRICAO} ({', '.join(sorted(set(_po.OI)))}): R$ {v:,.0f} por pessoa-mês (incorrido R$ {gasto:,.0f} ÷ {base_:,.0f} pessoa-mês do histograma); projetado R$ {_po.VALOR.sum():,.0f}.")
                 continue
             q = pd.Series({m: _pm_fut.get(m, 0) for m in _fut})
         elif t.REGRA == 'POR_NOVA_VAGA':
@@ -286,7 +288,7 @@ if len(tip):
         if len(q):
             proj.append(pd.DataFrame({'OI': OI_SH, 'MES': q.index, 'WBS': t.WBS, 'VALOR': q.values * v, 'ORIGEM': 'TI (premissa)', 'ITEM': t.DESCRICAO, 'QTD': q.values, 'UN': un}))
         ti_idx.append(dict(WBS=t.WBS, DESCRICAO=t.DESCRICAO, REGRA=t.REGRA, GASTO_BASE=gasto, BASE=base_, UNIDADE=un, VALOR_UNIT=v, PROJETADO=float((q * v).sum())))
-        avisos.append(f"TI {t.WBS} {t.DESCRICAO}: R$ {v:,.0f} por {un}" + (f" (realizado R$ {gasto:,.0f} ÷ {base_:,.0f} {un} do histograma em {len(jan)} meses)" if pd.isna(t.VALOR) else '') + f"; projetado R$ {(q * v).sum():,.0f} até {_fimeng:%m/%Y}.")
+        avisos.append(f"TI {t.WBS} {t.DESCRICAO}: R$ {v:,.0f} por {un}" + (f" (incorrido R$ {gasto:,.0f} ÷ {base_:,.0f} {un} do histograma em {len(jan)} meses)" if pd.isna(t.VALOR) else '') + f"; projetado R$ {(q * v).sum():,.0f} até {_fimeng:%m/%Y}.")
     ti_idx = pd.DataFrame(ti_idx)
 else:
     ti_idx = pd.DataFrame()
@@ -547,6 +549,27 @@ for _n in set(_cc.N) - _hn:
 if _alias:
     avisos.append('Nomes diferentes entre TOTVS e histograma (considerados a mesma pessoa; corrigir no histograma): ' + '; '.join(f"{a} = {b}" for a, b in sorted(_alias.items())) + '.')
 _cc['N'] = _cc.N.replace(_alias)
+# Histograma INCORRIDO por equipe/função: pessoa-mês = HH rateado da FOPAG/PJ ÷ HH do mês (estagiário pela jornada de estágio).
+# Equipe/função = a vaga que a pessoa ocupa no histograma naquele mês (senão, a última vaga dela); OI = onde o custo caiu.
+_pvd = pd.DataFrame(_pvh, columns=['NOME', 'OI_V', 'EQUIPE', 'FUNCAO', 'MES', 'Q'])
+_pvd = _pvd[~_pvd.NOME.astype(str).str.upper().str.contains('A DEFINIR|EM ANDAMENTO|CANCELAD|^NAN$', regex=True)]
+_pvd['N'] = _pvd.NOME.map(_nm)
+_rx = ex[(pd.to_numeric(ex['HH RATEADO'], errors='coerce').fillna(0) > 0) & ex['NOME PESSOA'].notna()].copy()
+hist_real = pd.DataFrame(columns=['OI', 'EQUIPE', 'FUNCAO', 'MES', 'FTE'])
+if len(_rx):
+    _rx['N'] = _rx['NOME PESSOA'].map(_nm).replace(_alias)
+    _rx = _rx.groupby(['N', 'MES', 'COLETOR'], as_index=False)['HH RATEADO'].sum()
+    _mes_v = _pvd.sort_values('Q').drop_duplicates(['N', 'MES'], keep='last')[['N', 'MES', 'EQUIPE', 'FUNCAO']]
+    _ult_v = _pvd.sort_values('MES').drop_duplicates('N', keep='last')[['N', 'EQUIPE', 'FUNCAO']]
+    _rx = _rx.merge(_mes_v, on=['N', 'MES'], how='left')
+    _sem = _rx.EQUIPE.isna()
+    _rx.loc[_sem, ['EQUIPE', 'FUNCAO']] = _rx.loc[_sem, ['N']].merge(_ult_v, on='N', how='left')[['EQUIPE', 'FUNCAO']].values
+    _rx['EQUIPE'] = _rx.EQUIPE.fillna('SEM VAGA'); _rx['FUNCAO'] = _rx.FUNCAO.fillna('Sem vaga no histograma')
+    _est = set(fte[fte.REGIME == 'ESTAG'].NOME.map(_nm))
+    _rx = _rx.merge(cal[['MES', 'HH_NORMAL', 'HH_ESTAG']], on='MES', how='left')
+    _rx['FTE'] = _rx['HH RATEADO'] / np.where(_rx.N.isin(_est), _rx.HH_ESTAG, _rx.HH_NORMAL)
+    hist_real = _rx.rename(columns={'COLETOR': 'OI'}).groupby(['OI', 'EQUIPE', 'FUNCAO', 'MES'], as_index=False).FTE.sum()
+    hist_real = hist_real[hist_real.FTE > 0.005]
 _m = _cc.merge(_hv, on=['N', 'MES'], how='left')
 _fora = [q.strip().upper() for q in str(P.get('PESSOAS_FORA_HISTOGRAMA', '') or '').split(';') if q.strip() and q.strip().lower() != 'nan']
 _m = _m[~_m.N.str.upper().isin(_fora)]
@@ -618,7 +641,7 @@ rub = rub[rub.MES <= REF]
 for c_ in ('REAL', 'PREV_ANTERIOR', 'PREV_HISTOGRAMA'): rub[c_] = rub[c_].astype(float)
 
 # ---------------- 6d. FAIXAS DOS CENÁRIOS ----------------
-# Regra (aprovação Matheus 24/11): a mesma do ACP – % sobre o custo a incorrer e sobre a receita a faturar (aba CENARIOS da BASE,
+# Regra (aprovação Matheus 24/11): a mesma do ACP – % sobre o custo projetado e sobre a receita a faturar (aba CENARIOS da BASE,
 # AACE RP 18R-97, definida pela diretoria). Não usa pior/melhor R$/HH (PLR e bônus distorcem).
 # Quando a OI tiver >= 3 meses com previsão anterior gravada, cada grupo (pessoal / demais custos) passa a usar o erro real de
 # previsão (realizado ÷ previsto − 1): pessimista = percentil 80 e otimista = percentil 20 dos erros mensais, limitados a ±50%.
@@ -778,7 +801,7 @@ cfg0 = dict(
         _premissa('PRAZO_DESPESAS', 1, 'Fluxo de caixa', 'Meses entre a competência das despesas diretas e o pagamento.', 'fc', 'meses'),
         _premissa('PRAZO_SUBCONT', 1, 'Fluxo de caixa', 'Meses entre a medição do fornecedor e o pagamento.', 'fc', 'meses'),
         _premissa('PRAZO_IMPOSTOS', 1, 'Fluxo de caixa', 'Meses entre o faturamento e o recolhimento dos impostos.', 'fc', 'meses'),
-    ] + [_premissa('CEN_' + str(r.CENARIO).upper()[:4] + '_CUSTO', float(r.PCT_CUSTO_A_INCORRER), 'Cenários', f'Cenário {r.CENARIO}: % sobre o custo a incorrer.', 'motor', '%') for r in _cen.itertuples()]
+    ] + [_premissa('CEN_' + str(r.CENARIO).upper()[:4] + '_CUSTO', float(r.PCT_CUSTO_A_INCORRER), 'Cenários', f'Cenário {r.CENARIO}: % sobre o custo projetado.', 'motor', '%') for r in _cen.itertuples()]
       + [_premissa('CEN_' + str(r.CENARIO).upper()[:4] + '_RECEITA', float(r.PCT_RECEITA_A_FATURAR), 'Cenários', f'Cenário {r.CENARIO}: % sobre a receita a faturar.', 'motor', '%') for r in _cen.itertuples()],
     feriados=[dict(n=a, t=b, d=c, m=e, p=f, ab=g, uf=h, mun=i) for a, b, c, e, f, g, h, i in [
         ('Confraternização Universal', 'Fixo', 1, 1, None, 'Nacional', None, None), ('Tiradentes', 'Fixo', 21, 4, None, 'Nacional', None, None),
@@ -814,7 +837,7 @@ data = dict(n_idx=NIDX, ref=f'{REF:%Y-%m}', gerado=dt.datetime.now().strftime('%
             contratos=j(contr), resumo=j(res),
             custo=j(fato.groupby(['OI', 'MES', 'WBS', 'TIPO', 'ORIGEM', 'RATEIO'], as_index=False).VALOR.sum()),
             receita=j(rec), hh=j(ind), meta=j(meta), estrutura=j(est), avanco=j(av[av.PCT_PREVISTO_ACUM.notna() | av.PCT_REAL_ACUM.notna()]),
-            cenarios=j(cen.reset_index()), faixas=j(faixas), comp=j(comp), avisos=avisos, rateio=j(rcomp), rub=j(rub), hist=j(hist_tela), evol=json.loads(evol.replace({np.nan: None}).to_json(orient='records')),
+            cenarios=j(cen.reset_index()), faixas=j(faixas), comp=j(comp), avisos=avisos, rateio=j(rcomp), rub=j(rub), hist=j(hist_tela), hist_real=j(hist_real), evol=json.loads(evol.replace({np.nan: None}).to_json(orient='records')),
             receita_ev=j(rec_ev.assign(STATUS='PROJ')), diverg=j(diverg), custo_ev=j(custo_ev),
             ev_on=str(P.get('INCLUIR_EVENTUAL', 'NAO')).upper() in ('SIM', 'S', 'YES'),
             hv=hv, grade=grade, hv_meses=_mm, cfg0=cfg0, nd_base=nd_base, lanc=lanc)
