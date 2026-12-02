@@ -182,7 +182,7 @@ table.ed input,table.ed select,.busca,.frm input,.frm select,.prem input,.prem s
 table.ed input{width:100%;min-width:70px;box-sizing:border-box}table.ed input.n{text-align:right;max-width:120px}
 .btnx.add{margin-top:6px}.btnx.del{padding:2px 7px}
 .busca{width:240px;margin:0 8px 8px 0}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px}
+#projSub .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .prem{border:1px solid var(--rule);border-radius:6px;padding:8px 10px;background:var(--panel);display:flex;flex-direction:column;gap:4px}
 .prem label{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--text2)}.prem .pin{display:flex;gap:6px;align-items:center}.prem .pin input,.prem .pin select{width:130px;text-align:right}
@@ -203,7 +203,7 @@ dialog#dlgItem::backdrop{background:rgba(0,0,0,.35)}
 .frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.frm label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--text2)}.frm .w2{grid-column:1/-1}
 .frm fieldset{grid-column:1/-1;border:1px solid var(--rule);border-radius:6px;padding:8px 10px}.frm legend{font-size:11.5px;color:var(--text2)}.frm label.chk{display:inline-flex;flex-direction:row;align-items:center;gap:4px}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}.hgrid select[multiple]{min-height:96px}
-.prev{margin-top:12px;border-top:1px solid var(--rule);padding-top:8px;font-size:12px}.prev .pc{display:flex;flex-wrap:wrap;gap:4px 14px;max-height:140px;overflow:auto;color:var(--text2);font-size:11.5px;margin-top:4px}
+.prev{margin-top:12px;border-top:1px solid var(--rule);padding-top:8px;font-size:12px}.prev .pc{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--text2);font-size:11.5px;margin-top:4px}
 .dlgb{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 @media (max-width:700px){.busca{width:100%}.projbar{position:static}}
 
@@ -217,6 +217,22 @@ th .ii,tr.mae .ii{border-color:currentColor;color:inherit;opacity:.75}
 #gpop .gx{border:0;background:transparent;color:var(--text2);font-size:16px;line-height:1;cursor:pointer;padding:2px 4px;border-radius:4px}#gpop .gx:hover{background:var(--grid);color:var(--text)}
 #gpop .gb{padding:0 12px 12px;color:var(--text2);max-height:60vh;overflow:auto}#gpop .gb p{margin:0 0 6px}
 #gpop.lista{width:min(560px,calc(100vw - 32px))}#gpop .gb dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}#gpop .gb dt{font-weight:600;color:var(--text)}#gpop .gb dd{margin:0}
+.conssel{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:8px 0 0;font-size:12.5px;color:var(--text2)}.conssel .cl{font-weight:600;color:var(--text)}.conssel label.chk{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+tr.fora-cons td{opacity:.45}
+
+/* ---- lançamentos (clique no valor) e NDs ---- */
+td.lk{cursor:pointer}td.lk:hover{outline:1px solid var(--brand1);outline-offset:-1px;background:color-mix(in srgb,var(--brand1) 8%,transparent)}
+dialog#dlgLanc{border:1px solid var(--rule);border-radius:8px;padding:0;background:var(--panel);color:var(--text);width:min(980px,96vw);max-height:90vh}
+dialog#dlgLanc::backdrop{background:rgba(0,0,0,.35)}
+.lh{display:flex;gap:10px;align-items:flex-start;padding:14px 16px 8px;border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(--panel)}.lh b{font-size:14px}.lh .sub{font-size:12px;color:var(--text2)}.lh .x{margin-left:auto}
+.lb{padding:8px 16px 16px}
+table.lt{width:100%;border-collapse:collapse;font-size:12px}table.lt th{text-align:left;color:var(--text2);font-weight:600;padding:5px 6px;border-bottom:1px solid var(--rule)}table.lt th.n,table.lt td.n{text-align:right;white-space:nowrap}
+table.lt td{padding:4px 6px;border-bottom:1px solid var(--grid);vertical-align:top}table.lt tr.f>td:first-child{cursor:pointer}table.lt tr.f.open>td{background:var(--grid)}table.lt tr.d td{color:var(--text2);font-size:11.5px;padding-left:22px}table.lt tr.t td{font-weight:700;border-top:1px solid var(--text)}
+.ndg{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;font-size:12.5px;margin:8px 0 12px}.ndg input,.ndg select{font:inherit;font-size:12px;padding:4px 6px;border:1px solid var(--rule);border-radius:4px;background:var(--panel);color:var(--text);width:140px}
+#avisos table,.av-wrap table{table-layout:auto}
+.calbox{max-height:70vh;overflow:auto;border:1px solid var(--rule)}.calbox .tbl-wrap{overflow:visible}
+#tRecC th,#tDiv th,#tDiv td{white-space:normal}
+[data-tela="rec"] .grid2{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:0 24px}
 </style>
 </head>
 <body>
@@ -485,9 +501,30 @@ function filtros(){
   const f=document.getElementById('filters');f.innerHTML='';
   ['CONSOLIDADO',...D.ois].forEach(o=>{const b=document.createElement('button');b.className='chip';b.textContent=o==='CONSOLIDADO'?'Consolidado':o;
     b.setAttribute('aria-pressed',o===SEL);b.onclick=()=>{SEL=o;try{localStorage.setItem('painelEngOI',o)}catch(e){};render()};f.appendChild(b)});
+  let cx=document.getElementById('consSel');if(!cx){cx=document.createElement('div');cx.id='consSel';cx.className='conssel';f.insertAdjacentElement('afterend',cx)}
+  cx.hidden=SEL!=='CONSOLIDADO';if(cx.hidden)return;
+  cx.innerHTML='<span class="cl">Entram no consolidado:</span>'+D.ois.filter(o=>o!==D.oi_sh).map(o=>`<label class="chk"><input type="checkbox" value="${o}"${CSEL.includes(o)?' checked':''}> ${o}</label>`).join('')+
+    (consTodas()?'':' <button type="button" class="btnx" id="consTodas">marcar todas</button>')+ii('cons.regra','Projetos no consolidado','Cada obra marcada entra com o seu resultado completo, inclusive a parte do '+D.oi_sh+' que ela recebe por ND gerencial (incorrido e projetado, pelas horas do histograma). O '+D.oi_sh+' não aparece aqui porque fica sempre zerado: todo o custo dele vai para as obras.');
+  const grava=()=>{try{localStorage.setItem('painelEngCons',JSON.stringify(CSEL))}catch(e){};render()};
+  cx.querySelectorAll('input').forEach(i=>i.onchange=()=>{const n=D.ois.filter(o=>o===D.oi_sh||(o===i.value?i.checked:CSEL.includes(o)));if(n.length<2){i.checked=true;return alert('Deixe pelo menos um projeto marcado.')}CSEL=n;grava()});
+  const bt=document.getElementById('consTodas');if(bt)bt.onclick=()=>{CSEL=D.ois.slice();grava()};
 }
-const sel=()=>SEL==='CONSOLIDADO'?D.ois:[SEL];
-const usa=c=>sel().includes(c.OI)&&!(SEL==='CONSOLIDADO'&&c.RATEIO);
+let CSEL=(()=>{try{const v=JSON.parse(localStorage.getItem('painelEngCons')||'null');return Array.isArray(v)?v.filter(o=>D.ois.includes(o)):null}catch(e){return null}})();if(!CSEL||!CSEL.length)CSEL=D.ois.slice();if(!CSEL.includes(D.oi_sh))CSEL.push(D.oi_sh);
+const consTodas=()=>D.ois.every(o=>CSEL.includes(o));
+const sel=()=>SEL==='CONSOLIDADO'?D.ois.filter(o=>CSEL.includes(o)):[SEL];
+// com todas as OIs o rateio interno do compartilhado se anula e sai; com parte delas, cada obra leva a ND que recebeu
+const usa=c=>sel().includes(c.OI)&&!(SEL==='CONSOLIDADO'&&consTodas()&&c.RATEIO);
+function consAgreg(os){const rs=D.resumo.filter(r=>os.includes(r.OI));const base=D.resumo.find(r=>r.OI==='CONSOLIDADO')||rs[0]||{};const c={OI:'CONSOLIDADO',PARCIAL:true};
+  Object.keys(base).forEach(k=>{if(k==='OI'||/^(MARGEM_|RS_HH_)/.test(k)||['OIS_ORCADAS','AVANCO_REAL','CUSTO_AVANCO','PARCIAL'].includes(k))return;c[k]=rs.reduce((t,r)=>t+(+r[k]||0),0)});
+  c.AVANCO_REAL=null;c.CUSTO_AVANCO=null;c.MARGEM_AVANCO=null;
+  c.RS_HH_ORCADO=c.HH_ORCADO?c.CUSTO_PESSOAL_ORCADO/c.HH_ORCADO:null;
+  const hp=rs.reduce((t,r)=>t+(+r.HH_PROJ||0),0);c.RS_HH_PROJ=hp?rs.reduce((t,r)=>t+(+r.RS_HH_PROJ||0)*(+r.HH_PROJ||0),0)/hp:null;
+  const ms=[...new Set(D.hh.filter(x=>x.TIPO==='REAL'&&x.MES<=D.ref).map(x=>x.MES))].sort().slice(-(D.n_idx||3));let v=0,h=0;
+  D.hh.forEach(x=>{if(x.TIPO==='REAL'&&os.includes(x.OI)&&ms.includes(x.MES)){v+=+x.VALOR||0;h+=+x.HH||0}});c.RS_HH_REAL_ULT=h?v/h:null;
+  c.OIS_ORCADAS=rs.filter(r=>r.HH_ORCADO).map(r=>r.OI).join(',');
+  ['EAC','PESSIMISTA','OTIMISTA','PROVAVEL'].forEach(k=>{const rv=c['RECEITA_'+k];c['MARGEM_'+k]=rv?(rv-c['CUSTO_'+k])/rv:null});
+  c.MARGEM_INDICE_HH=c.RECEITA_EAC?(c.RECEITA_EAC-c.CUSTO_INDICE_HH)/c.RECEITA_EAC:null;
+  const rm=(c.RECEITA_CONTRATO||0)+(c.RECEITA_PPU||0);c.MARGEM_META=rm&&c.CUSTO_META?(rm-c.CUSTO_META)/rm:null;return c}
 // Receita eventual: liga/desliga. Custo associado = só overhead + contingência (sem custo direto conhecido).
 let EV=(()=>{try{const v=localStorage.getItem('painelEngEV');return v==null?!!D.ev_on:v==='1'}catch(e){return !!D.ev_on}})();
 const REC0=D.receita,CUS0=D.custo,RES0=D.resumo;D.comp0=D.comp||[];D.receita_ev=D.receita_ev||[];D.custo_ev=D.custo_ev||[];
@@ -501,15 +538,15 @@ function aplicaEV(){
     ['CUSTO_PROJ','CUSTO_EAC','CUSTO_PESSIMISTA','CUSTO_OTIMISTA','CUSTO_PROVAVEL','CUSTO_INDICE_HH','CUSTO_AVANCO'].forEach(k=>{if(n[k]!=null)n[k]+=ec});
     n.MARGEM_EAC=n.RECEITA_EAC?(n.RECEITA_EAC-n.CUSTO_EAC)/n.RECEITA_EAC:null;return n});
 }
-const res=()=>D.resumo.find(r=>r.OI===SEL);
+const res=()=>SEL==='CONSOLIDADO'&&!consTodas()?consAgreg(sel()):D.resumo.find(r=>r.OI===SEL);
 
 function hhLin(r){const f=v=>v?'R$ '+fmt2.format(v):'–';
   const dv=(a,b)=>a&&b?' <span class="'+(a<=b?'pos':'neg')+'">('+(a<=b?'':'+')+((a/b-1)*100).toFixed(0)+'%)</span>':'';
   return '<table class="hhk"><tr><td>Orçado</td><td>'+f(r.RS_HH_ORCADO)+'</td></tr><tr><td>Realizado</td><td>'+f(r.RS_HH_REAL_ULT)+dv(r.RS_HH_REAL_ULT,r.RS_HH_ORCADO)+'</td></tr><tr><td>Projetado</td><td>'+f(r.RS_HH_PROJ)+dv(r.RS_HH_PROJ,r.RS_HH_ORCADO)+'</td></tr></table>'}
 function kpis(){
   const r=res();const ct=D.contratos.find(c=>c.OI===SEL);
-  document.getElementById('ttl').textContent=SEL==='CONSOLIDADO'?'Resultado da Engenharia – Consolidado':SEL+' – '+(ct?ct['Descrição']:'');
-  const prov=SEL==='CONSOLIDADO'?D.contratos.filter(c=>c.AVISO_PAINEL&&D.ois.includes(c.OI)):(ct&&ct.AVISO_PAINEL?[ct]:[]);
+  document.getElementById('ttl').textContent=SEL==='CONSOLIDADO'?'Resultado da Engenharia – Consolidado'+(consTodas()?'':' ('+sel().map(o=>o.replace('OI','')).join(', ')+')'):SEL+' – '+(ct?ct['Descrição']:'');
+  const prov=SEL==='CONSOLIDADO'?D.contratos.filter(c=>c.AVISO_PAINEL&&sel().includes(c.OI)):(ct&&ct.AVISO_PAINEL?[ct]:[]);
   const pb=document.getElementById('provBadge');pb.hidden=!prov.length;
   pb.textContent=SEL==='CONSOLIDADO'?'Inclui OIs provisórias: '+prov.map(c=>c.OI).join(', ')+' (histograma em revisão e valor de contrato a confirmar)':(prov.length?prov[0].AVISO_PAINEL:'');
   document.getElementById('sub').textContent='Incorrido até '+mesLbl(D.ref)+' · gerado em '+D.gerado;
@@ -564,10 +601,10 @@ function recComp(){
 
 function compOIs(){
   const card=document.getElementById('cardOIs');card.hidden=SEL!=='CONSOLIDADO';if(card.hidden)return;
-  const rows=D.resumo;
+  const rows=D.resumo.map(r=>r.OI==='CONSOLIDADO'&&!consTodas()?consAgreg(CSEL):r);
   let h='<tr><th>OI</th><th>Receita contrato</th><th>Receita EAC</th><th>Incorrido</th><th>Projetado</th><th>Custo EAC</th><th>Custo meta</th><th>Margem EAC</th><th>Margem meta</th><th>R$/HH orçado</th><th>R$/HH real</th><th>R$/HH proj.</th><th>Risco custo pessoal</th></tr>';
   rows.forEach(r=>{const tot=r.OI==='CONSOLIDADO';
-    h+=`<tr class="${tot?'tot':''}"><td>${tot?'Consolidado':'<a href="#" data-oi="'+r.OI+'">'+r.OI+'</a>'+((D.contratos.find(c=>c.OI===r.OI)||{}).AVISO_PAINEL?' <span class="tag" title="'+D.contratos.find(c=>c.OI===r.OI).AVISO_PAINEL+'">provisório</span>':'')}</td><td>${M(r.RECEITA_CONTRATO)}</td><td>${M(r.RECEITA_EAC)}</td><td>${M(r.CUSTO_INCORRIDO)}</td><td>${M(r.CUSTO_PROJ)}</td><td>${M(r.CUSTO_EAC)}</td><td>${M(r.CUSTO_META)}</td>
+    h+=`<tr class="${tot?'tot':''}${!tot&&!CSEL.includes(r.OI)?' fora-cons':''}"><td>${tot?'Consolidado'+(consTodas()?'':' (marcadas)'):'<a href="#" data-oi="'+r.OI+'">'+r.OI+'</a>'+((D.contratos.find(c=>c.OI===r.OI)||{}).AVISO_PAINEL?' <span class="tag" title="'+D.contratos.find(c=>c.OI===r.OI).AVISO_PAINEL+'">provisório</span>':'')}</td><td>${M(r.RECEITA_CONTRATO)}</td><td>${M(r.RECEITA_EAC)}</td><td>${M(r.CUSTO_INCORRIDO)}</td><td>${M(r.CUSTO_PROJ)}</td><td>${M(r.CUSTO_EAC)}</td><td>${M(r.CUSTO_META)}</td>
     <td class="${r.MARGEM_EAC!=null&&r.MARGEM_META!=null?(r.MARGEM_EAC>=r.MARGEM_META?'pos':'neg'):''}">${P(r.MARGEM_EAC)}</td><td>${P(r.MARGEM_META)}</td><td>${r.RS_HH_ORCADO?fmt2.format(r.RS_HH_ORCADO):'–'}</td><td>${r.RS_HH_REAL_ULT?fmt2.format(r.RS_HH_REAL_ULT):'–'}</td><td>${r.RS_HH_PROJ?fmt2.format(r.RS_HH_PROJ):'–'}</td><td>${M(r.AJUSTE_INDICE_HH)}</td></tr>`});
   const t=document.getElementById('tOIs');t.innerHTML=h;
   t.querySelectorAll('a[data-oi]').forEach(a=>a.onclick=e=>{e.preventDefault();SEL=a.dataset.oi;render();scrollTo(0,0)});
@@ -658,13 +695,14 @@ function rubricas(){
     if(Math.abs(o.inc)+Math.abs(o.pj)+Math.abs(o.meta)<1)return;
     const eac=o.inc+o.pj;const dv=eac-o.meta;const par=k.split('.').slice(0,-1).join('.');
     const hasKids=keys.some(z=>z.startsWith(k+'.'));
-    h+=`<tr class="n${n}" data-k="${k}" data-p="${n>2?par:''}" ${n>2?'hidden':''}><td class="${hasKids?'tog':''}">${k} ${desc[k]||(k==='PENDENTE'?'WBS pendente':'')}</td><td>${R(o.meta)}</td><td>${R(o.inc)}</td><td>${R(o.pj)}</td><td>${R(eac)}</td>
+    h+=`<tr class="n${n}" data-k="${k}" data-p="${n>2?par:''}" ${n>2?'hidden':''}><td class="${hasKids?'tog':''}">${k} ${desc[k]||(k==='PENDENTE'?'WBS pendente':'')}</td><td>${R(o.meta)}</td><td${ADMIN&&D.lanc&&Math.abs(o.inc)>=0.5?' class="lk" data-m="*"':''}>${R(o.inc)}</td><td>${R(o.pj)}</td><td>${R(eac)}</td>
     <td class="${o.meta?(dv>0?'neg':'pos'):''}">${o.meta?R(dv):'–'}</td><td>${eac?P(o.inc/eac):'–'}</td></tr>`});
   if(mg)h+=`<tr class="n2"><td>Meta global sem abertura por rubrica</td><td>${R(mg)}</td><td></td><td></td><td></td><td></td><td></td></tr>`;
   const eac=T.inc+T.pj,mt=T.meta+mg;
   h+=`<tr class="tot"><td>${'01 CUSTO TOTAL'+(SEL===D.oi_sh?' (líquido: já descontadas as NDs enviadas às obras)':'')}</td><td>${R(mt)}</td><td>${R(T.inc)}</td><td>${R(T.pj)}</td><td>${R(eac)}</td><td class="${eac>mt?'neg':'pos'}">${R(eac-mt)}</td><td>${eac?P(T.inc/eac):'–'}</td></tr>`;
   document.getElementById('hintRub').textContent='Gasto, o que falta e a diferença para a meta, por rubrica. Clique para abrir.';
   const t=document.getElementById('tRub');t.innerHTML=h;
+  t.querySelectorAll('td.lk').forEach(td=>td.onclick=e=>{e.stopPropagation();abreLanc(td.parentElement.dataset.k,'*')});
   t.querySelectorAll('td.tog').forEach(td=>td.onclick=()=>{const tr=td.parentElement;const k=tr.dataset.k;const open=!td.classList.contains('open');td.classList.toggle('open',open);
     const hide=p=>t.querySelectorAll(`tr[data-p="${p}"]`).forEach(c=>{c.hidden=true;const ct=c.querySelector('td.tog');if(ct){ct.classList.remove('open');hide(c.dataset.k)}});
     if(open)t.querySelectorAll(`tr[data-p="${k}"]`).forEach(c=>c.hidden=false);else hide(k)});
@@ -731,7 +769,7 @@ function rateio(){
 let MES_PVR='ACUM';
 function prevReal(){
   const ois=sel();const cons=SEL==='CONSOLIDADO';
-  const rows=(D.rub||[]).filter(r=>ois.includes(r.OI)&&!(cons&&r.RATEIO));
+  const rows=(D.rub||[]).filter(r=>ois.includes(r.OI)&&!(cons&&consTodas()&&r.RATEIO));
   const ms=[...new Set(rows.map(r=>r.MES))].sort();
   const s=document.getElementById('selMes');
   s.innerHTML='<option value="ACUM">Acumulado até '+mesLbl(D.ref)+'</option>'+ms.slice().reverse().map(m=>`<option value="${m}">${mesLbl(m)}</option>`).join('');
@@ -913,8 +951,8 @@ function radar(){
   const MESN=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
   let h='<thead><tr><th class="c0" rowspan="2">ITEM</th><th class="c1" rowspan="2">DESCRIÇÃO</th><th rowspan="2">ÍNDICE REAL</th><th rowspan="2">ÍNDICE PROJ</th><th rowspan="2">Custo Meta 0</th><th rowspan="2">TOTAL − CM0</th><th rowspan="2">INCORRIDO</th><th rowspan="2">PROJETADO</th><th rowspan="2">TOTAL</th>'+
     anos.map(([a,n])=>`<th colspan="${n}" class="ano">${a}</th>`).join('')+'</tr><tr>'+ms.map(m=>`<th class="${m<=ref?'mr':'mp'}">${MESN[+m.slice(5)-1]}</th>`).join('')+'</tr></thead><tbody>';
-  const linha=(cls,item,descr,ir,ip,meta,arr,tog,extra)=>{const I=inc(arr),Pj=prj(arr),T=I+Pj;
-    return `<tr class="${cls}"${extra||''}><td class="c0${tog?' tog'+(tog==='o'?' open':''):''}">${item}</td><td class="c1">${descr}</td><td>${f2(ir)}</td><td>${f2(ip)}</td><td>${meta==null?'-':f0(meta)}</td><td>${meta==null?'-':f0(T-meta)}</td><td>${f0(I)}</td><td>${f0(Pj)}</td><td>${f0(T)}</td>`+arr.map((v,i)=>`<td class="${ms[i]<=ref?'mr':'mp'}">${f0(v)}</td>`).join('')+'</tr>'};
+  const linha=(cls,item,descr,ir,ip,meta,arr,tog,extra)=>{const I=inc(arr),Pj=prj(arr),T=I+Pj;const lk=ADMIN&&D.lanc&&extra&&/data-k=/.test(extra);
+    return `<tr class="${cls}"${extra||''}><td class="c0${tog?' tog'+(tog==='o'?' open':''):''}">${item}</td><td class="c1">${descr}</td><td>${f2(ir)}</td><td>${f2(ip)}</td><td>${meta==null?'-':f0(meta)}</td><td>${meta==null?'-':f0(T-meta)}</td><td${lk&&Math.abs(I)>=0.5?' class="lk" data-m="*"':''}>${f0(I)}</td><td>${f0(Pj)}</td><td>${f0(T)}</td>`+arr.map((v,i)=>`<td class="${ms[i]<=ref?'mr':'mp'}${lk&&ms[i]<=ref&&Math.abs(v)>=0.5?' lk" data-m="'+ms[i]:''}">${f0(v)}</td>`).join('')+'</tr>'};
   // HH, margem, resultado
   h+=`<tr class="hh"><td class="c0"></td><td class="c1">HH</td><td></td><td></td><td>-</td><td>-</td><td>${f0(hhR)}</td><td>${f0(hhP)}</td><td>${f0(hhR+hhP)}</td>`+HH.map((v,i)=>`<td class="${ms[i]<=ref?'mr':'mp'}">${f0(v)}</td>`).join('')+'</tr>';
   const RI=inc(recT),RP=prj(recT),CI_=inc(cusT),CP_=prj(cusT);
@@ -931,8 +969,9 @@ function radar(){
     h+=linha('l'+Math.min(lv,4),k,(desc[k]||(k==='PENDENTE'?'WBS pendente de classificação':k)),hhR?I/hhR:null,hhP?Pj/hhP:null,MT[k]??(lv===1&&mg?mg:null),arr,tog,` data-k="${k}" data-lv="${lv}"${vis?'':' hidden'}`)});
   if(mg)h+=`<tr class="l2"><td class="c0"></td><td class="c1">Meta global sem abertura por rubrica</td><td></td><td></td><td>${f0(mg)}</td><td></td><td></td><td></td><td></td>${ms.map(()=>'<td></td>').join('')}</tr>`;
   const t=document.getElementById('tRadar');t.innerHTML=h+'</tbody>';
+  t.querySelectorAll('td.lk').forEach(td=>td.onclick=()=>{const k=td.parentElement.dataset.k;abreLanc(k,td.dataset.m)});
   t.querySelectorAll('td.tog').forEach(td=>td.onclick=()=>{const k=td.parentElement.dataset.k;if(RADAR_ABERTO.has(k)){[...RADAR_ABERTO].forEach(z=>{if(z===k||z.startsWith(k+'.'))RADAR_ABERTO.delete(z)})}else RADAR_ABERTO.add(k);radar()});
-  document.getElementById('radarSub').textContent=`${SEL==='CONSOLIDADO'?'Consolidado das OIs (sem o rateio interno do '+D.oi_sh+', que se anula)':SEL} · meses até ${mesLbl(ref)} = realizado; depois = projetado · valores em R$. Clique no código da rubrica (nível 3) para abrir o detalhe.`;
+  document.getElementById('radarSub').textContent=`${SEL==='CONSOLIDADO'?(consTodas()?'Consolidado das OIs (sem o rateio interno do '+D.oi_sh+', que se anula)':'Consolidado de '+sel().join(', ')+' (cada obra com a ND que recebe do '+D.oi_sh+')'):SEL} · meses até ${mesLbl(ref)} = realizado; depois = projetado · valores em R$. Clique no código da rubrica (nível 3) para abrir o detalhe.`;
 }
 // ---------- Histograma (aba HH do ACP) ----------
 let HIST_ABERTO=new Set();
@@ -972,6 +1011,8 @@ const STORE=window.__painelStore||{
   save:async r=>{const a=await STORE.load();const i=a.findIndex(x=>x.oi===r.oi&&x.wbs===r.wbs);r.atualizado_em=new Date().toISOString();r.atualizado_por='prévia local';if(i>=0)a[i]=r;else a.push(r);try{localStorage.setItem('painelProjecoes',JSON.stringify(a))}catch(e){};return {error:null}},
   del:async(oi,wbs)=>{const a=(await STORE.load()).filter(x=>!(x.oi===oi&&x.wbs===wbs));try{localStorage.setItem('painelProjecoes',JSON.stringify(a))}catch(e){};return {error:null}}};
 let PMAN=Array.isArray(D.proj_manual)?D.proj_manual:[];
+// chave de rateio do mês; mês sem HH usa o último mês anterior com HH (senão, o próximo)
+function chaveMes(map,m){const tem=k=>map[k]&&Object.entries(map[k]).some(([o,x])=>o!==D.oi_sh&&x>0);if(tem(m))return map[m];const ks=Object.keys(map).filter(tem).sort();const a=ks.filter(k=>k<m);return a.length?map[a[a.length-1]]:(ks.find(k=>k>m)?map[ks.find(k=>k>m)]:{})}
 const mesesFut=()=>{const s=new Set();CUS0.forEach(c=>{if(c.MES>D.ref)s.add(c.MES)});D.hh.forEach(h=>{if(h.MES>D.ref)s.add(h.MES)});return [...s].sort()};
 const addMes=(m,k)=>{const[a,b]=m.split('-').map(Number);const d=new Date(Date.UTC(a,b-1+k,1));return d.toISOString().slice(0,7)};
 function valorMes(q){const met=String(q.metodo||'MENSAL').toUpperCase();const fut=mesesFut();
@@ -991,7 +1032,7 @@ function aplicaManual(){
     if(ms.length&&Math.abs(v)>0.005)comp.push({ORIGEM:'Projeção manual (site)',OI:q.oi,ITEM:q.wbs+' '+(desc[q.wbs]||'')+(q.obs?' – '+q.obs:''),UN:'R$ por mês',QTD:null,VALOR:v*ms.length,INI:ms[0],FIM:ms[ms.length-1]});
     if(q.oi===SH){ // refaz o rateio dessa rubrica
       const old={};C=C.filter(c=>{const r=c.TIPO==='PROJ'&&c.RATEIO&&c.OI!==SH&&c.WBS===q.wbs;if(r)old[c.MES]=(old[c.MES]||0)+c.VALOR;return !r});
-      const nw={};ms.forEach(m=>{const k=ch[m]||{};const t=Object.values(k).reduce((s,x)=>s+x,0);if(!t)return;
+      const nw={};ms.forEach(m=>{const k=chaveMes(ch,m);const t=Object.values(k).reduce((s,x)=>s+x,0);if(!t)return;
         Object.entries(k).forEach(([o,hh])=>{const val=v*hh/t;if(Math.abs(val)>0.005){novos.push({OI:o,MES:m,WBS:q.wbs,TIPO:'PROJ',ORIGEM:'Rateio '+SH+' (HH previsto)',RATEIO:true,VALOR:val});nw[m]=(nw[m]||0)+val}})});
       const wOut=q.wbs.startsWith('01.01')?'01.02.05.01':'01.02.05.02';
       new Set([...Object.keys(old),...Object.keys(nw)]).forEach(m=>{const d=(nw[m]||0)-(old[m]||0);if(Math.abs(d)>0.005)novos.push({OI:SH,MES:m,WBS:wOut,TIPO:'PROJ',ORIGEM:'ND interna projetada (saída)',RATEIO:true,VALOR:-d})});
@@ -1009,6 +1050,136 @@ function aplicaManual(){
     ['EAC','PESSIMISTA','OTIMISTA','PROVAVEL'].forEach(s=>{const rv=n['RECEITA_'+s];n['MARGEM_'+s]=rv?(rv-n['CUSTO_'+s])/rv:null});
     n.MARGEM_INDICE_HH=n.RECEITA_EAC?(n.RECEITA_EAC-n.CUSTO_INDICE_HH)/n.RECEITA_EAC:null;return n});
 }
+
+// ---------- Lançamentos de uma rubrica (clique no valor do Radar ou do Custos por rubrica) ----------
+// D.lanc: [OI, MES, WBS, FORNECEDOR/PESSOA, DOC, DETALHE, VALOR, ND]
+function abreLanc(k,m){if(!D.lanc)return;const ois=sel();const todas=SEL==='CONSOLIDADO'&&consTodas();
+  const okW=w=>k==='PENDENTE'?w==='PENDENTE':(w===k||String(w).startsWith(k+'.'));const okM=x=>m==='*'?x<=D.ref:x===m;
+  const L=D.lanc.filter(x=>ois.includes(x[0])&&okW(x[2])&&okM(x[1])&&!(todas&&x[7]));
+  let tot=0;D.custo.forEach(c=>{if(c.TIPO==='REAL'&&usa(c)&&okW(c.WBS)&&okM(c.MES))tot+=c.VALOR});
+  const sL=L.reduce((a,x)=>a+x[6],0),dif=tot-sL;
+  const g={};L.forEach(x=>{const n=x[7]?('ND Interna '+x[7]+' ('+(x[6]<0?'saída para as obras':'recebida do '+D.oi_sh)+')'):x[3];const o=g[n]||(g[n]={v:0,l:[]});o.v+=x[6];o.l.push(x)});
+  const gs=Object.entries(g).sort((a,b)=>Math.abs(b[1].v)-Math.abs(a[1].v));
+  const multi=ois.length>1,mm=m==='*'?'acumulado até '+mesLbl(D.ref):mesLbl(m);
+  let h=`<div class="lh"><div><b>${esc(k)} ${esc(desc[k]||'')}</b><div class="sub">${SEL==='CONSOLIDADO'?'Consolidado':SEL} · ${mm} · ${L.length} lançamentos · total R$ ${R(tot)}</div></div><button type="button" class="btnx x" aria-label="Fechar">✕</button></div><div class="lb">`;
+  h+='<table class="lt"><tr><th>Fornecedor / pessoa</th><th class="n">Lançamentos</th><th class="n">Valor (R$)</th><th class="n">%</th></tr>';
+  h+=`<tr class="t"><td>Total</td><td class="n">${L.length}</td><td class="n">${R(tot)}</td><td class="n">100%</td></tr>`;
+  gs.forEach(([n,o],j)=>{h+=`<tr class="f" data-j="${j}"><td>▸ ${esc(n)}</td><td class="n">${o.l.length}</td><td class="n">${R(o.v)}</td><td class="n">${tot?P(o.v/tot):'–'}</td></tr>`;
+    o.l.sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:Math.abs(b[6])-Math.abs(a[6])).forEach(x=>{h+=`<tr class="d" data-p="${j}" hidden><td colspan="2">${mesLbl(x[1])}${multi?' · '+x[0]:''} · ${esc(x[2])}${x[4]?' · '+esc(x[4]):''}${x[5]?' · '+esc(x[5]):''}</td><td class="n">${R(x[6])}</td><td></td></tr>`})});
+  if(Math.abs(dif)>=1)h+=`<tr class="f"><td>ND gerencial do ${D.oi_sh} (HH real do mês, sem ND oficial)</td><td class="n">–</td><td class="n">${R(dif)}</td><td class="n">${tot?P(dif/tot):'–'}</td></tr>`;
+  h+='</table></div>';
+  let dl=document.getElementById('dlgLanc');if(!dl){dl=document.createElement('dialog');dl.id='dlgLanc';document.body.appendChild(dl)}
+  dl.innerHTML=h;dl.querySelector('.x').onclick=()=>dl.close();
+  dl.querySelectorAll('tr.f[data-j]').forEach(tr=>tr.onclick=()=>{const op=!tr.classList.contains('open');tr.classList.toggle('open',op);tr.cells[0].textContent=(op?'▾ ':'▸ ')+tr.cells[0].textContent.slice(2);dl.querySelectorAll(`tr.d[data-p="${tr.dataset.j}"]`).forEach(d=>d.hidden=!op)});
+  dl.showModal()}
+
+
+// ---------- NDs do compartilhado: ND gerencial do mês (incorrido) e exportação em PDF ----------
+const ND_LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEwAAABJCAIAAAAYOFfPAAAWfmNhQlgAABZ+anVtYgAAAB5qdW1kYzJwYQARABCAAACqADibcQNjMnBhAAAAFlhqdW1iAAAAR2p1bWRjMm1hABEAEIAAAKoAOJtxA3VybjpjMnBhOmFkN2JhYjM5LTI4M2YtNDdlZi05NzBlLWRmNjliZDNkYzBmMQAAAAOTanVtYgAAAClqdW1kYzJhcwARABCAAACqADibcQNjMnBhLmFzc2VydGlvbnMAAAAAuGp1bWIAAABEanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5pbmdyZWRpZW50LnYzAAAAABhjMnNofVHADUk1xjElVLMiLwoKhQAAAGxjYm9yo2lkYzpmb3JtYXRpaW1hZ2UvcG5namluc3RhbmNlSUR4LHhtcDppaWQ6ZTM2ZWJjNWYtMjRhZi00YmJjLTk1YmEtZThlYzJmYzJlYWM1bHJlbGF0aW9uc2hpcGhwYXJlbnRPZgAAAeJqdW1iAAAAQWp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuYWN0aW9ucy52MgAAAAAYYzJzaB5y7QIS9OlKVSaWwX36p5oAAAGZY2JvcqJnYWN0aW9uc4KiZmFjdGlvbmtjMnBhLm9wZW5lZGpwYXJhbWV0ZXJzoWtpbmdyZWRpZW50c4GiY3VybHgtc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5pbmdyZWRpZW50LnYzZGhhc2hYIMsq1SkjXHcdHHIYpaeArv44iUguKA2t57p46lURCzITpGZhY3Rpb254HWNvbS5hbnRocm9waWMuY2xhdWRlLnByb3ZpZGVkanBhcmFtZXRlcnOheB9jb20uYW50aHJvcGljLm9yaWdpbi1jb25maWRlbmNlZ3Vua25vd25rZGVzY3JpcHRpb254ZkNsYXVkZSBwcm92aWRlZCB0aGlzIGZpbGUgYXQgdGhlIHJlcXVlc3Qgb2YgYSB1c2VyIGFuZCBtYXkgaGF2ZSBjcmVhdGVkIG9yIG1vZGlmaWVkIHRoZSBmaWxlIGNvbnRlbnRzLm1zb2Z0d2FyZUFnZW50oWRuYW1lZkNsYXVkZXJhbGxBY3Rpb25zSW5jbHVkZWT1AAAAyGp1bWIAAABAanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5oYXNoLmRhdGEAAAAAGGMyc2jRGhkV2bk2dJKPYRWXQnXPAAAAgGNib3KlY2FsZ2ZzaGEyNTZjcGFkTQAAAAAAAAAAAAAAAABkaGFzaFggdfDvs5R0fYpFjKU0rjP2vEp9/lqAUIGV+9vzekzcWJhkbmFtZW5qdW1iZiBtYW5pZmVzdGpleGNsdXNpb25zgaJlc3RhcnQYIWZsZW5ndGgZFooAAAI+anVtYgAAACdqdW1kYzJjbAARABCAAACqADibcQNjMnBhLmNsYWltLnYyAAAAAg9jYm9ypWNhbGdmc2hhMjU2aXNpZ25hdHVyZXhNc2VsZiNqdW1iZj0vYzJwYS91cm46YzJwYTphZDdiYWIzOS0yODNmLTQ3ZWYtOTcwZS1kZjY5YmQzZGMwZjEvYzJwYS5zaWduYXR1cmVqaW5zdGFuY2VJRHgseG1wOmlpZDplN2FhMjk0ZC04N2QwLTQ4NjMtYTE0ZC04NDExYmVhZmU0MzRyY3JlYXRlZF9hc3NlcnRpb25zg6JjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggyyrVKSNcdx0cchilp4Cu/jiJSC4oDa3nunjqVRELMhOiY3VybHgqc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5hY3Rpb25zLnYyZGhhc2hYIP0nfwhoOe84rZYQmxk7Ojz/wtz1c4UzVBH8LqsiJFB1omN1cmx4KXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaGFzaC5kYXRhZGhhc2hYIAbMvCnXKmsHpMRqZI9H5zeWZBSXnQWenB4GLHKWdsP5dGNsYWltX2dlbmVyYXRvcl9pbmZvo2RuYW1lb0FudGhyb3BpYyBGaWxlc2d2ZXJzaW9uZTEuMC4wa3NwZWNWZXJzaW9uZTIuNC4wAAAQOGp1bWIAAAAoanVtZGMyY3MAEQAQgAAAqgA4m3EDYzJwYS5zaWduYXR1cmUAAAAQCGNib3LShFkCEqIBJhghWQIKMIICBjCCAY2gAwIBAgIUQOWgCu7COdC+uIP6BkIFPWdVEwAwCgYIKoZIzj0EAwMwSTEXMBUGA1UEChMOQW50aHJvcGljLCBQQkMxLjAsBgNVBAMTJUFudGhyb3BpYyBDb250ZW50IENyZWRlbnRpYWxzIFJvb3QgQ0EwHhcNMjYwODA3MTg0MzU2WhcNMjgwODA2MTk0MzU2WjBEMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEpMCcGA1UEAxMgQW50aHJvcGljIENsYXVkZSBDb250ZW50IFNpZ25pbmcwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASYegpry1AYBRTVNL1CpTlbROnY3dey+UrsF9C3phYrATN3ZHf93Mo8RQN0KOUuOn19P4oWNFWe5n2/She9N7eTo1gwVjAOBgNVHQ8BAf8EBAMCB4AwFQYDVR0lBA4wDAYKKwYBBAGD6F4CATAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFM5R4gSBTmRbI/jjxM+aPpzB11zCMAoGCCqGSM49BAMDA2cAMGQCMDFzHRSeAXrSy1WOzkbhPZ6Km2wGTmZ/2gK18k8BQGXyqz88Rdrz6CTX9flAnYNVxgIwcF9c3fVhqmJKpi+UhasNUMko69cyX6STPfta3Q8EjyzDjzoyrol46FP6VFHhvUcJoWNwYWRZDZ4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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';
+const ND_EMP={nome:'Monto Industrial Ltda',end:'Avenida Engenheiro Luis Carlos Berrini, 105 - 10º andar',cep:'04571-010',cidade:'São Paulo/SP',tel:'(11) 3199-0550',cnpj:'29.626.366/0001-52'};
+// centros de custo das NDs (mesmos das NDs 002 a 006/26, ND INTERNA/nd_rateio.py)
+const ND_CC={OI1047E:['01.02.01.0038','ENGENHARIA BOAVENTURA - PCT 08'],OI1049E:['01.02.01.0039','ENGENHARIA BOAVENTURA - PCT 10'],OI1050E:['01.02.01.0040','ENGENHARIA BOAVENTURA - PCT 11'],
+  OI1054E:['01.02.01.0042','UFN-III - PCT 07'],OI1055E:['01.02.01.0043','PCT 06 e 07'],OI1053E:['01.02.01.0041','ENGENHARIA BOAVENTURA - COMPARTILHADOS']};
+const MESX=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const mesTxt=m=>MESX[+m.slice(5)-1].replace(/^./,c=>c.toUpperCase())+'/'+m.slice(0,4);
+const brl=v=>(+v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+function extenso(v){const u=['','um','dois','três','quatro','cinco','seis','sete','oito','nove','dez','onze','doze','treze','quatorze','quinze','dezesseis','dezessete','dezoito','dezenove'],
+  d=['','','vinte','trinta','quarenta','cinquenta','sessenta','setenta','oitenta','noventa'],c=['','cento','duzentos','trezentos','quatrocentos','quinhentos','seiscentos','setecentos','oitocentos','novecentos'];
+  const ate999=n=>{if(n===100)return 'cem';const p=[];if(n>=100){p.push(c[Math.floor(n/100)]);n%=100}if(n>=20){p.push(d[Math.floor(n/10)]);n%=10;if(n)p.push(u[n])}else if(n)p.push(u[n]);return p.join(' e ')};
+  const grupo=n=>{const nm=[['',''],['mil','mil'],['milhão','milhões'],['bilhão','bilhões']];const bl=[];while(n>0){bl.push(n%1000);n=Math.floor(n/1000)}
+    const ps=[];for(let i=bl.length-1;i>=0;i--){const b=bl[i];if(!b)continue;ps.push({t:i===1&&b===1?'mil':ate999(b)+(i>0?' '+(b===1?nm[i][0]:nm[i][1]):''),b})}
+    return ps.map((p,j)=>j===0?p.t:((j===ps.length-1&&(p.b<100||p.b%100===0))?' e ':', ')+p.t).join('')};
+  v=Math.round(Math.abs(v)*100);const r=Math.floor(v/100),ct=v%100;let s='';
+  if(r){s=grupo(r);s+=(r%1000000===0&&r>=1000000?' de':'')+(r===1?' real':' reais')}
+  if(ct){s+=(r?' e ':'')+ate999(ct)+(ct===1?' centavo':' centavos')}
+  return s?s.charAt(0).toUpperCase()+s.slice(1):'Zero real'}
+const NB=()=>D.nd_base||{pool:[],hh:[],oficiais:[],cc:{}};
+function ndCalc(m){const B=NB();const hh=B.hh.filter(x=>x.m===m&&x.o!==D.oi_sh&&x.h>0);const th=hh.reduce((a,x)=>a+x.h,0);
+  const pct=Object.fromEntries(hh.map(x=>[x.o,th?x.h/th:0]));const os=hh.map(x=>x.o);const maior=os.slice().sort((a,b)=>pct[b]-pct[a])[0];
+  const pool=B.pool.filter(x=>x.m===m);const lin=pool.map(x=>{const r={w:x.w,v:x.v,o:{}};let s=0;os.forEach(o=>{r.o[o]=Math.round(x.v*pct[o]*100)/100;s+=r.o[o]});
+    if(maior){const df=Math.round((x.v-s)*100)/100;if(df)r.o[maior]=Math.round((r.o[maior]+df)*100)/100}return r});
+  const tot=Object.fromEntries(os.map(o=>[o,lin.reduce((a,r)=>a+r.o[o],0)]));
+  return {m,hh,th,pct,os,lin,tot,pool:pool.reduce((a,x)=>a+x.v,0),oficial:B.oficiais.includes(m)}}
+const g3=w=>w==='PENDENTE'?'PENDENTE':w.split('.').slice(0,3).join('.');
+function subNd(el){const B=NB();
+  if(!B.pool.length){el.innerHTML='<div class="empty">Este fechamento foi gerado por uma versão antiga do motor. Rode o motor novo e carregue o fechamento de novo para gerar as NDs aqui.</div>';return}
+  const ms=[...new Set(B.pool.map(x=>x.m))].filter(m=>m<=D.ref).sort().reverse();
+  if(!ND_M||!ms.includes(ND_M))ND_M=(ms.find(m=>!B.oficiais.includes(m))||ms[0]);
+  const C=ndCalc(ND_M);CFG.nd=CFG.nd||{prox:7,ano:'26',emitidas:[]};const N=CFG.nd;
+  const num=i=>String(N.prox+i).padStart(3,'0')+'/'+N.ano;
+  const ja=(N.emitidas||[]).filter(x=>x.mes===ND_M);
+  let h=`<p class="hint">O custo do ${D.oi_sh} não fica nele: no mês fechado ele vai para as obras pela <b>HH real</b> (FOPAG) que caiu em cada uma; nos meses futuros, pela HH prevista no histograma (automático, só no site). Aqui você gera as NDs do incorrido, uma por obra, para lançar no TOTVS.</p>
+   <div class="ndg"><label for="ndMes">Mês de referência</label><select id="ndMes">${ms.map(m=>`<option value="${m}"${m===ND_M?' selected':''}>${mesLbl(m)}${B.oficiais.includes(m)?' (já tem ND oficial)':''}</option>`).join('')}</select>
+   <label for="ndNum">Próximo número</label><div><input id="ndNum" type="number" min="1" step="1" value="${N.prox}"> / <input id="ndAno" value="${esc(N.ano)}" style="width:50px"> ${ii('nd.num','Numeração das NDs','Cada obra recebe uma ND com número próprio, em sequência a partir deste. Depois de exportar, o próximo número avança sozinho (lembre de clicar em Salvar na barra de cima).')}</div></div>`;
+  if(C.oficial)h+=`<p class="neg">${mesLbl(ND_M)} já tem ND oficial no extrato (lançada no TOTVS). Exportar de novo duplica o custo nas obras.</p>`;
+  if(ja.length)h+=`<p class="neg">Você já exportou NDs deste mês: ${ja.map(x=>x.num+' '+x.oi).join(', ')}.</p>`;
+  if(!C.os.length)h+=`<p class="neg">Sem HH real nas obras em ${mesLbl(ND_M)}: não há como ratear.</p>`;
+  h+=`<div class="tbl-wrap"><table class="ed"><tr><th>Obra</th><th>CC que recebe</th><th class="n">HH real</th><th class="n">%</th><th class="n">Valor da ND (R$)</th><th>Nº</th></tr>
+   <tr class="tot topo"><td>Total</td><td>sai do ${ND_CC[D.oi_sh]?ND_CC[D.oi_sh][0]:''} (${D.oi_sh})</td><td class="n">${fmt2.format(C.th)}</td><td class="n">100%</td><td class="n">${brl(C.pool)}</td><td></td></tr>`+
+   C.os.map((o,i)=>`<tr><td>${o}</td><td>${(ND_CC[o]||[''])[0]}</td><td class="n">${fmt2.format(C.hh.find(x=>x.o===o).h)}</td><td class="n">${P(C.pct[o])}</td><td class="n">${brl(C.tot[o])}</td><td>${num(i)}</td></tr>`).join('')+'</table></div>';
+  // por rubrica
+  const gr={};C.lin.forEach(r=>{const k=g3(r.w);const o=gr[k]||(gr[k]={v:0,o:{}});o.v+=r.v;C.os.forEach(x=>o.o[x]=(o.o[x]||0)+r.o[x])});
+  h+=`<h3 class="h3">Por rubrica</h3><div class="tbl-wrap"><table class="ed"><tr><th>Rubrica</th><th class="n">Custo do ${D.oi_sh}</th>${C.os.map(o=>`<th class="n">${o}</th>`).join('')}</tr>`+
+   Object.keys(gr).sort().map(k=>`<tr><td>${k} ${esc(desc[k]||'')}</td><td class="n">${brl(gr[k].v)}</td>${C.os.map(o=>`<td class="n">${brl(gr[k].o[o])}</td>`).join('')}</tr>`).join('')+'</table></div>';
+  h+=`<p style="margin-top:12px"><button class="btnx pri" id="ndExp"${C.os.length&&C.pool?'':' disabled'}>Exportar NDs em PDF (${C.os.length} arquivos, .zip)</button> <span class="muted" id="ndMsg"></span></p>`;
+  el.innerHTML=h;
+  el.querySelector('#ndMes').onchange=e=>{ND_M=e.target.value;subNd(el)};
+  el.querySelector('#ndNum').onchange=e=>{const v=parseInt(e.target.value,10);if(v>0){N.prox=v;recalc(false);subNd(el)}};
+  el.querySelector('#ndAno').onchange=e=>{N.ano=e.target.value.trim()||N.ano;recalc(false);subNd(el)};
+  el.querySelector('#ndExp').onclick=async()=>{const msg=el.querySelector('#ndMsg');
+    if((C.oficial||ja.length)&&!confirm('Este mês já tem ND ('+(C.oficial?'oficial no extrato':'exportada aqui')+'). Exportar mesmo assim?'))return;
+    msg.textContent='Gerando…';try{await ndExportar(C,num);
+      N.emitidas=(N.emitidas||[]).concat(C.os.map((o,i)=>({mes:ND_M,oi:o,num:num(i),valor:Math.round(C.tot[o]*100)/100,em:new Date().toISOString()})));N.prox+=C.os.length;recalc(false);subNd(el);
+      const m2=document.getElementById('ndMsg');if(m2)m2.textContent='Pronto. Clique em Salvar (barra de cima) para gravar a numeração.'}catch(e){msg.textContent='Não gerou: '+(e.message||e)}}}
+let ND_M=null;
+function carregaJs(srcs){return srcs.reduce((p,src)=>p.then(()=>new Promise((ok,er)=>{const nome=src.split('/').pop();if(document.querySelector('script[data-lib="'+nome+'"]'))return ok();
+  const tenta=(urls)=>{if(!urls.length)return er(new Error('não carregou '+nome));const s=document.createElement('script');s.src=urls[0];s.dataset.lib=nome;s.onload=ok;s.onerror=()=>{s.remove();tenta(urls.slice(1))};document.head.appendChild(s)};
+  tenta(['lib/'+nome,src])})),Promise.resolve())}
+async function ndExportar(C,num){
+  await carregaJs(['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js']);
+  const zip=new JSZip();const hoje=new Date();const m=C.m;
+  C.os.forEach((o,i)=>{const n=num(i);const doc=ndPdf(C,o,n,hoje);zip.file(`ND_INTERNA_${n.replace('/','-')}_${o}_${m}.pdf`,doc.output('arraybuffer'))});
+  const blob=await zip.generateAsync({type:'blob'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`NDs_${D.oi_sh}_${m}.zip`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+function ndPdf(C,o,n,hoje){const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const W=180,X=15;const CINZA=[230,230,230];const preto=[0,0,0];
+  const cc=ND_CC[o]||['',''],ccs=ND_CC[D.oi_sh]||['',''];const tot=Math.round(C.tot[o]*100)/100;
+  const gr={};C.lin.forEach(r=>{const k=g3(r.w);gr[k]=(gr[k]||0)+r.o[o]});const rub=Object.entries(gr).filter(([,v])=>Math.abs(v)>=0.005).sort((a,b)=>b[1]-a[1]);
+  const est={font:'helvetica',fontSize:8.5,cellPadding:1.6,lineColor:preto,lineWidth:0.2,textColor:preto};
+  // cabeçalho
+  doc.setFillColor(...CINZA);doc.rect(X,12,W,26,'F');try{doc.addImage(ND_LOGO,'PNG',X+3,14,22,21)}catch(e){}
+  doc.setFontSize(7.5);let y=17;[['Razão Social:',ND_EMP.nome],['Endereço:',ND_EMP.end],['Cep.:',ND_EMP.cep+'    Cidade/UF: '+ND_EMP.cidade],['Tel.:',ND_EMP.tel],['CNPJ/MF.:',ND_EMP.cnpj]].forEach(([a,b])=>{doc.setFont('helvetica','normal');doc.text(a,X+30,y);doc.setFont('helvetica','bold');doc.text(b,X+30+doc.getTextWidth(a)+1.5,y);y+=4.5});
+  // tipo + número
+  doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text('NOTA DE DÉBITO INTERNA    (X)',X,48);doc.text('NOTA DE CRÉDITO INTERNA    ( )',X,54);
+  doc.setFillColor(...CINZA);doc.setDrawColor(0);doc.setLineWidth(0.5);doc.rect(X+W-62,43,62,13,'FD');doc.setTextColor(192,0,0);doc.setFontSize(12);doc.text('ND INTERNA Nº '+n,X+W-31,51.5,{align:'center'});doc.setTextColor(0);
+  doc.setFontSize(9);doc.text(`São Paulo, ${hoje.getDate()} de ${MESX[hoje.getMonth()].replace(/^./,c=>c.toUpperCase())} de ${hoje.getFullYear()}`,X,64);
+  doc.autoTable({startY:68,margin:{left:X,right:X},theme:'grid',styles:est,columnStyles:{0:{cellWidth:W-55},1:{cellWidth:55}},body:[
+    [{content:'Emitente (CC que transfere o custo):',styles:{fontSize:7}},{content:'Competência (mês de referência):',styles:{fontSize:7}}],
+    [{content:`${ccs[0]} - ${D.oi_sh} - ${ccs[1]}`,styles:{fontStyle:'bold'}},{content:mesTxt(C.m),styles:{fontStyle:'bold'}}],
+    [{content:'Sacado (CC que recebe o custo):',styles:{fontSize:7}},{content:'Critério de rateio:',styles:{fontSize:7}}],
+    [{content:`${cc[0]} - ${o} - ${cc[1]}`,styles:{fontStyle:'bold'}},{content:'HH real (FOPAG) apropriada em cada projeto no mês',styles:{fontStyle:'bold'}}]]});
+  const body=rub.map(([k,v])=>[(desc[k]||k).toUpperCase(),{content:brl(v),styles:{halign:'right'}}]);
+  body.push([{content:'TOTAL DOS DÉBITOS',styles:{fontStyle:'bold',fillColor:CINZA}},{content:brl(tot),styles:{halign:'right',fontStyle:'bold',textColor:[192,0,0],fontSize:10.5,fillColor:CINZA}}]);
+  body.push([{content:'Valor por extenso: '+extenso(tot),colSpan:2}]);
+  body.push([{content:`Rateio do custo do ${D.oi_sh} referente a ${mesTxt(C.m)} (mês de referência), proporcional às horas (HH) apropriadas em cada projeto de engenharia no mês: ${o} = ${(C.pct[o]*100).toFixed(2).replace('.',',')}% (${fmt2.format(C.hh.find(x=>x.o===o).h)} de ${fmt2.format(C.th)} HH). Liquidação: transferência contábil entre centros de custo. Memória de cálculo anexa.`,colSpan:2}]);
+  doc.autoTable({startY:doc.lastAutoTable.finalY+5,margin:{left:X,right:X},theme:'grid',styles:est,headStyles:{fillColor:CINZA,textColor:preto,halign:'center',fontStyle:'bold'},
+    columnStyles:{0:{cellWidth:W-45},1:{cellWidth:45}},head:[['DISCRIMINAÇÃO DO DÉBITO POR RUBRICA','VALOR R$']],body});
+  y=doc.lastAutoTable.finalY+22;doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('______________________________',X+W/4,y,{align:'center'});doc.text('______________________________',X+3*W/4,y,{align:'center'});
+  doc.text('Emitido por (Custos)',X+W/4,y+5,{align:'center'});doc.text('Aprovado por',X+3*W/4,y+5,{align:'center'});doc.setFont('helvetica','bold');doc.text('MONTO INDUSTRIAL LTDA',X+W/2,y+14,{align:'center'});
+  // memória (paisagem)
+  doc.addPage('a4','landscape');const WL=277;doc.setFontSize(11);doc.text(`MEMÓRIA DE CÁLCULO - ND INTERNA Nº ${n} - ${o} - ${mesTxt(C.m)}`,10,14);
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(`1. Base de rateio: HH real (FOPAG) apropriada em cada projeto de engenharia em ${mesTxt(C.m)}. Equipe do próprio ${D.oi_sh} fora da base.`,10,21);
+  doc.autoTable({startY:24,margin:{left:10,right:10},theme:'grid',styles:est,headStyles:{fillColor:CINZA,textColor:preto,fontStyle:'bold'},
+    head:[['Projeto','HH real','%','Custo do '+D.oi_sh+' no mês','Rateado']],
+    body:C.os.map(x=>[x===o?{content:x,styles:{fontStyle:'bold'}}:x,{content:fmt2.format(C.hh.find(z=>z.o===x).h),styles:{halign:'right'}},{content:(C.pct[x]*100).toFixed(2).replace('.',',')+'%',styles:{halign:'right'}},{content:brl(C.pool),styles:{halign:'right'}},{content:brl(C.tot[x]),styles:{halign:'right',fontStyle:x===o?'bold':'normal'}}])
+      .concat([[{content:'Total',styles:{fontStyle:'bold',fillColor:CINZA}},{content:fmt2.format(C.th),styles:{halign:'right',fontStyle:'bold',fillColor:CINZA}},{content:'100,00%',styles:{halign:'right',fillColor:CINZA}},{content:brl(C.pool),styles:{halign:'right',fontStyle:'bold',fillColor:CINZA}},{content:brl(C.os.reduce((a,x)=>a+C.tot[x],0)),styles:{halign:'right',fontStyle:'bold',fillColor:CINZA}}]])});
+  doc.setFont('helvetica','normal');doc.text('2. Detalhe por rubrica (custo do '+D.oi_sh+' no mês e a parcela deste projeto)',10,doc.lastAutoTable.finalY+7);
+  const det=C.lin.filter(r=>Math.abs(r.o[o])>=0.005).sort((a,b)=>a.w<b.w?-1:1);
+  doc.autoTable({startY:doc.lastAutoTable.finalY+10,margin:{left:10,right:10},theme:'grid',styles:est,headStyles:{fillColor:CINZA,textColor:preto,fontStyle:'bold'},
+    head:[['Rubrica','Custo do '+D.oi_sh,'%','Parcela '+o]],
+    body:det.map(r=>[r.w+' '+(desc[r.w]||''),{content:brl(r.v),styles:{halign:'right'}},{content:(C.pct[o]*100).toFixed(2).replace('.',',')+'%',styles:{halign:'right'}},{content:brl(r.o[o]),styles:{halign:'right'}}])
+      .concat([[{content:'TOTAL',styles:{fontStyle:'bold',fillColor:CINZA}},{content:brl(det.reduce((a,r)=>a+r.v,0)),styles:{halign:'right',fontStyle:'bold',fillColor:CINZA}},{content:'',styles:{fillColor:CINZA}},{content:brl(tot),styles:{halign:'right',fontStyle:'bold',fillColor:CINZA}}]])});
+  const np=doc.getNumberOfPages();for(let p=1;p<=np;p++){doc.setPage(p);const ps=doc.internal.pageSize;doc.setFont('helvetica','normal');doc.setFontSize(7);doc.text(`ND Interna ${n} - ${o} - página ${p}`,ps.getWidth()-15,ps.getHeight()-8,{align:'right'})}
+  return doc}
+
 // ---------- Motor de projeção no navegador ----------
 // ---------- Motor de projeção do site (premissas + itens) ----------
 const ENG=(()=>{
@@ -1097,7 +1268,7 @@ function aplicar(D,cfg,CUS){
   // rateio do compartilhado pela HH prevista de cada OI no mês
   const sh={};C.forEach(c=>{if(c.TIPO==='PROJ'&&c.OI===SH&&!c.RATEIO&&c.MES>ref){const k=c.MES+'|'+c.WBS;sh[k]=(sh[k]||0)+c.VALOR}});
   const novos=[];const out={};
-  Object.entries(sh).forEach(([k,v])=>{const[m,w]=k.split('|');const ch=r.hhOI[m]||{};const ks=Object.entries(ch).filter(([o,h])=>o!==SH&&h>0);const t=ks.reduce((s,[,h])=>s+h,0);if(!t)return;
+  Object.entries(sh).forEach(([k,v])=>{const[m,w]=k.split('|');const ch=chaveMes(r.hhOI,m);const ks=Object.entries(ch).filter(([o,h])=>o!==SH&&h>0);const t=ks.reduce((s,[,h])=>s+h,0);if(!t)return;
     ks.forEach(([o,h])=>{const val=v*h/t;if(Math.abs(val)>1e-9)novos.push({OI:o,MES:m,WBS:w,TIPO:'PROJ',ORIGEM:'Rateio '+SH+' (HH previsto)',RATEIO:true,VALOR:val})});
     const wo=w.startsWith('01.01')?'01.02.05.01':'01.02.05.02';const kk=m+'|'+wo;out[kk]=(out[kk]||0)+v});
   Object.entries(out).forEach(([k,v])=>{const[m,w]=k.split('|');novos.push({OI:SH,MES:m,WBS:w,TIPO:'PROJ',ORIGEM:'ND interna projetada (saída)',RATEIO:true,VALOR:-v})});
@@ -1123,7 +1294,7 @@ window.addEventListener('beforeunload',e=>{if(CFG_SUJO){e.preventDefault();e.ret
 function baseCusto(){if(!CFG)return CUS0;ENGR=ENG.aplicar(D,CFG,CUS0);return ENGR.C}
 function baseComp(){if(!CFG||!ENGR)return D.comp0||[];return (D.comp0||[]).filter(c=>!ENG.ORIG_AUTO.has(c.ORIGEM)).concat(ENGR.comp.filter(c=>ENG.ORIG_AUTO.has(c.ORIGEM)||c.ORIGEM.startsWith('Item: ')||c.ORIGEM.startsWith('Impostos')))}
 let PSUB=(()=>{try{return sessionStorage.getItem('painelProjSub')||'rub'}catch(e){return 'rub'}})();
-const PSUBS=[['rub','Rubricas'],['prem','Premissas'],['cal','Calendário e feriados'],['reaj','Reajustes'],['fun','Funções e salários'],['enc','Encargos'],['ben','Benefícios'],['efe','Efetivo'],['sw','Softwares e preços'],['man','Como cada rubrica é projetada']];
+const PSUBS=[['rub','Rubricas'],['prem','Premissas'],['cal','Calendário e feriados'],['reaj','Reajustes'],['fun','Funções e salários'],['enc','Encargos'],['ben','Benefícios'],['efe','Efetivo'],['sw','Softwares e preços'],['nd','NDs do compartilhado'],['man','Como cada rubrica é projetada']];
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const COMO=w=>{
   if(w.startsWith('01.01.01'))return ['A','Histograma × salário da função × reajuste CCT'];
@@ -1151,7 +1322,7 @@ function telaProj(){
   let h='<div class="projbar" id="projBar"></div><nav class="subtabs" role="tablist">'+PSUBS.map(([k,l])=>`<button class="stab" role="tab" data-s="${k}" aria-selected="${k===PSUB}">${l}</button>`).join('')+'</nav><div id="projSub"></div>';
   box.innerHTML=h;box.querySelectorAll('.stab').forEach(b=>b.onclick=()=>{PSUB=b.dataset.s;try{sessionStorage.setItem('painelProjSub',PSUB)}catch(e){};telaProj()});
   barraCfg();const s=document.getElementById('projSub');
-  ({rub:subRub,prem:subPrem,cal:subCal,reaj:subReaj,fun:subFun,enc:subEnc,ben:subBen,efe:subEfe,sw:subSw,man:subMan}[PSUB]||subRub)(s);
+  ({rub:subRub,prem:subPrem,cal:subCal,reaj:subReaj,fun:subFun,enc:subEnc,ben:subBen,efe:subEfe,sw:subSw,nd:subNd,man:subMan}[PSUB]||subRub)(s);
 }
 // editor de tabela genérico: cols=[{k,l,t:'txt'|'num'|'pct'|'sel'|'mes'|'ro',o:[opções],w}]
 function tabEd(el,cols,rows,{onAdd,onDel,vazio,ro}={}){
@@ -1185,7 +1356,7 @@ function subPrem(el){
     const inp=d.querySelector('input,select');inp.onchange=()=>{let v=inp.value;if(num)v=v===''?null:+v;if(pct&&num&&v!=null)v=v/100;p.v=v;recalc(false)};box.appendChild(d)})})}
 function subCal(el){
   const ms=D.hv_meses.filter(m=>m>=D.hv_meses[0]);const c=ENG.calendario(CFG,ms);const P=ENG.pv(CFG);
-  el.innerHTML=`<p class="hint">Dias úteis calculados de segunda a sexta, tirando os feriados abaixo (nacionais, os estaduais da UF <b>${esc(P.UF_OBRA)}</b> e os municipais de <b>${esc(P.MUN_OBRA)}</b>; UF e município ficam nas Premissas). HH normal = dias úteis × ${P.HORAS_DIA} h; HH estagiário = HH normal × ${P.FATOR_ESTAG}. Se o mês tiver ponte ou recesso, digite os dias úteis certos em "Dias úteis corrigidos" (vazio = usa o calculado).</p><div class="grid2"><div><h3 class="h3">Feriados</h3><div id="fer"></div></div><div><h3 class="h3">Meses</h3><div id="cms"></div></div></div>`;
+  el.innerHTML=`<p class="hint">Dias úteis calculados de segunda a sexta, tirando os feriados abaixo (nacionais, os estaduais da UF <b>${esc(P.UF_OBRA)}</b> e os municipais de <b>${esc(P.MUN_OBRA)}</b>; UF e município ficam nas Premissas). HH normal = dias úteis × ${P.HORAS_DIA} h; HH estagiário = HH normal × ${P.FATOR_ESTAG}. Se o mês tiver ponte ou recesso, digite os dias úteis certos em "Dias úteis corrigidos" (vazio = usa o calculado).</p><h3 class="h3">Feriados</h3><div id="fer"></div><h3 class="h3">Meses</h3><div id="cms" class="calbox"></div>`;
   tabEd(el.querySelector('#fer'),[{k:'n',l:'Feriado',w:170,re:1},{k:'t',l:'Tipo',t:'sel',o:['Fixo','Móvel'],re:1},{k:'d',l:'Dia',t:'num',re:1},{k:'m',l:'Mês',t:'num',re:1},{k:'p',l:'Dias após a Páscoa',t:'num',re:1},{k:'ab',l:'Abrangência',t:'sel',o:['Nacional','Estadual','Municipal'],re:1},{k:'uf',l:'UF',re:1},{k:'mun',l:'Município',re:1}],
     CFG.feriados,{onAdd:()=>CFG.feriados.push({n:'Novo feriado',t:'Fixo',d:null,m:null,p:null,ab:'Municipal',uf:P.UF_OBRA,mun:P.MUN_OBRA}),onDel:i=>CFG.feriados.splice(i,1)});
   const rows=ms.map(m=>({m,du:c[m].du_calc,aj:CFG.cal_ajuste[m]??null,hn:c[m].hhN,he:c[m].hhE}));
@@ -1363,7 +1534,7 @@ const xlMes=m=>{if(typeof m!=='string')return null;const[a,b]=m.split('-');retur
 function exportarExcel(){
   aplicaEV();
   const ref=mesLbl(D.ref),titulo='Resultado da Engenharia – fechamento '+ref,sub='Gerado em '+D.gerado+' · Receita eventual '+(EV?'INCLUÍDA':'não incluída')+' · Valores em R$';
-  const ordem=[...D.ois,'CONSOLIDADO'];const rs=ordem.map(o=>D.resumo.find(r=>r.OI===o)).filter(Boolean);
+  const ordem=[...D.ois,'CONSOLIDADO'];const rs=ordem.map(o=>o==='CONSOLIDADO'&&!consTodas()?consAgreg(CSEL):D.resumo.find(r=>r.OI===o)).filter(Boolean);
   const mg=(r,s)=>r['RECEITA_'+s]?(r['RECEITA_'+s]-r['CUSTO_'+s])/r['RECEITA_'+s]:null;
   const radarR={name:'Resumo por OI',titulo,sub,cols:[['OI','t',14],['Contrato (ACP)','n'],['PPU sob demanda','n'],['Receita reconhecida','n'],['Receita a reconhecer','n'],['Receita no término','n'],['Custo meta','n'],['Custo incorrido','n'],['Custo projetado','n'],['Custo no término (EAC)','n'],['Resultado no término','n'],['Margem no término','p',11],['Margem meta','p',11],['Margem provável','p',11],['Margem pessimista','p',11],['Margem otimista','p',11],['Avanço físico real','p',11],['HH realizado','n'],['HH a realizar','n'],['HH orçado (MC)','n'],['R$/HH orçado','d',11],['R$/HH realizado (últ. meses)','d',11],['R$/HH projetado','d',11]],
     rows:rs.map(r=>({b:r.OI==='CONSOLIDADO',c:[r.OI==='CONSOLIDADO'?'Consolidado':r.OI,r.RECEITA_CONTRATO,r.RECEITA_PPU||null,r.RECEITA_REAL,r.RECEITA_EAC-r.RECEITA_REAL,r.RECEITA_EAC,r.CUSTO_META||null,r.CUSTO_INCORRIDO,r.CUSTO_PROJ,r.CUSTO_EAC,r.RECEITA_EAC-r.CUSTO_EAC,mg(r,'EAC'),r.MARGEM_META,mg(r,'PROVAVEL'),mg(r,'PESSIMISTA'),mg(r,'OTIMISTA'),r.AVANCO_REAL,r.HH_REAL,r.HH_PROJ,r.HH_ORCADO||null,r.RS_HH_ORCADO,r.RS_HH_REAL_ULT,r.RS_HH_PROJ]}))};
