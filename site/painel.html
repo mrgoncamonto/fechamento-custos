@@ -1203,7 +1203,9 @@ function itemQtdMes(cfg,D,it,m,cache){
   return q*(it.fator==null||it.fator===''?1:+it.fator)}
 function itemValorUnit(cfg,it){if(it.sw){const s=(cfg.softwares||[]).find(x=>x.N===it.sw);if(s)return precoSw(s)}return +it.valor||0}
 function precoSw(s){const dv={Mensal:1,Trimestral:3,Anual:12}[s.MOD];if(s.PL!=null&&s.PL!==''&&dv)return (+s.PL)*(+s.CB||1)/dv;return +s.V||0}
-function itemMes(cfg,D,it,m){if(it.ini&&m<it.ini)return null;if(it.fim&&m>it.fim)return null;const mo=+m.slice(5);if(it.meses&&it.meses.length&&!it.meses.includes(mo))return null;
+// item sem mês final vai até o último mês com gente no histograma das obras (fim dos projetos), não até o fim do calendário
+function fimProjetos(D){if(D.__fimP!==undefined)return D.__fimP;let f=null;(D.hh||[]).forEach(h=>{if(h.OI!==D.oi_sh&&h.HH_HISTOGRAMA>0&&(!f||h.MES>f))f=h.MES});return D.__fimP=f}
+function itemMes(cfg,D,it,m){if(it.ini&&m<it.ini)return null;if(it.fim&&m>it.fim)return null;if(!it.fim){const fp=fimProjetos(D);if(fp&&m>fp)return null}const mo=+m.slice(5);if(it.meses&&it.meses.length&&!it.meses.includes(mo))return null;
   const q=itemQtdMes(cfg,D,it,m);const u=itemValorUnit(cfg,it);const fr=it.reaj&&it.reaj!=='NAO'?fator(cfg,it.reaj,m):1;return {q,u,fr,v:q*u*fr}}
 const LAB={'Memória ACP|01.01.03.01':'Vale refeição: pessoas × dias úteis × valor/dia','Memória ACP|01.01.03.02':'VA / cestas: CLT × valor','Memória ACP|01.01.03.03':'Vale transporte: CLT+estag × valor/dia × dias úteis − desconto','Memória ACP|01.01.03.06':'Seguro de vida: pessoas × valor','Memória ACP|01.01.03.05':'Plano de saúde: vagas × plano da vaga (Efetivo)','Memória ACP|01.01.03.07':'Ajuda de custo: vagas × valor da vaga (Efetivo)','Memória ACP|01.02.02.02':'Locação de veículo: vagas × valor da vaga (Efetivo)','Memória ACP|01.02.01.01':'Exames: admissionais + demissionais + periódicos × valor'};
 function calcular(D,cfg){
