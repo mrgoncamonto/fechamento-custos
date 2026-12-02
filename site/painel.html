@@ -384,7 +384,7 @@ table.hist th.inc{border-right:1px solid var(--rule)}
     </div>
     <div class="hdr-r">
       <div class="usr" id="hdrUser"></div>
-      <div class="tools"><button class="btnx" id="alexBtn" type="button" aria-pressed="false" title="Mostra os números com as premissas da diretoria para o Alexsander">Visão Alexsander: desligada</button><button class="btnx" id="btnXls" title="Baixar os quadros em Excel">⭳ Exportar Excel</button><button type="button" class="btnx" data-g="glossario" aria-expanded="false">ⓘ Siglas e termos</button><button class="icon-btn" id="theme" title="Alternar tema claro/escuro">◐ Tema</button></div>
+      <div class="tools"><button class="btnx" id="alexGen" type="button" hidden title="Calcula e grava a versão que o login do Alexsander vê (separada dos números reais)">Gerar visão Alexsander</button><button class="btnx" id="alexBtn" type="button" aria-pressed="false" title="Mostra os números com as premissas da diretoria para o Alexsander">Visão Alexsander: desligada</button><button class="btnx" id="btnXls" title="Baixar os quadros em Excel">⭳ Exportar Excel</button><button type="button" class="btnx" data-g="glossario" aria-expanded="false">ⓘ Siglas e termos</button><button class="icon-btn" id="theme" title="Alternar tema claro/escuro">◐ Tema</button></div>
     </div>
   </div>
   <div class="prov" id="provBadge" hidden></div>
@@ -1011,7 +1011,7 @@ function congela(t,cols){if(!t||!t.tHead||!t.tBodies[0])return;const hr=[...t.tH
   [...t.tBodies[0].rows].forEach(r=>cols.forEach((c,k)=>set(r.cells[c],k)));cols.forEach((c,k)=>set(hr[0].cells[c],k))}
 function totTopo(id){const t=document.getElementById(id);if(!t)return;const tot=t.querySelector('tr.tot');if(!tot)return;tot.classList.add('topo');const first=[...t.rows].find(r=>r!==tot&&!r.querySelector('th'));if(first&&first!==tot&&first.compareDocumentPosition(tot)&Node.DOCUMENT_POSITION_FOLLOWING)first.parentNode.insertBefore(tot,first)}
 function render(){
-  aplicaEV();alexBarra();{const b=document.getElementById('alexBtn');if(b)b.onclick=()=>alexSet(!ALEX_ON)}
+  aplicaEV();alexBarra();{const b=document.getElementById('alexBtn');if(b)b.onclick=()=>alexSet(!ALEX_ON)}{const g=document.getElementById('alexGen');if(g){g.hidden=!window.__alexStore;g.onclick=alexGerar}}
   const ev=D.receita_ev.filter(x=>sel().includes(x.OI)).reduce((a,x)=>a+x.VALOR,0);const w=document.getElementById('evWrap');
   w.hidden=!D.receita_ev.length;const ck=document.getElementById('evChk');ck.checked=EV;
   document.getElementById('evVal').textContent=ev?'('+M(ev)+')':'(nenhuma nesta visão)';
@@ -1218,8 +1218,9 @@ let CUS1=null,RES1=null,COMP1=null;
 // Mesmo fechamento, com: aditivos com custo = receita; PJ com os encargos de CLT; sem créditos de PIS/COFINS gerados por PJ;
 // impostos sobre a receita (ISS 5% + PIS/COFINS 9,25%), no incorrido e no projetado. A visão real continua sendo a padrão.
 const ALEX={ISS:0.05,PISCOF:0.0925,W_ADIT:'01.04.01.03'};
-const ALEX_FIXA=D.visao_fixa==='alex';
-let ALEX_ON=ALEX_FIXA||(()=>{try{return sessionStorage.getItem('painelAlex')==='1'}catch(e){return false}})();
+// visao_fixa 'alex_gerada' = versão já calculada e gravada à parte (perfil alexsander no banco): só mostra, sem botão e sem recalcular
+const ALEX_FIXA=D.visao_fixa==='alex'||D.visao_fixa==='alex_gerada';
+let ALEX_ON=D.visao_fixa==='alex'||(!ALEX_FIXA&&(()=>{try{return sessionStorage.getItem('painelAlex')==='1'}catch(e){return false}})());
 if(D.estrutura&&!D.estrutura.some(e=>e.WBS===ALEX.W_ADIT)){const i=D.estrutura.findIndex(e=>e.WBS==='01.04.01.02');D.estrutura.splice(i<0?D.estrutura.length:i+1,0,{WBS:ALEX.W_ADIT,DESCRICAO:'Custo dos aditivos (= receita)',NIVEL:4})}
 function alexRows(C){const SH=D.oi_sh,ref=D.ref,A=D.alex||{},out=[];
   const push=(OI,MES,WBS,TIPO,ORIGEM,RATEIO,VALOR)=>{if(Math.abs(VALOR)>0.005)out.push({OI,MES,WBS,TIPO,ORIGEM,RATEIO,VALOR})};
@@ -1253,6 +1254,20 @@ function alexBarra(){const b=document.getElementById('alexBtn'),n=document.getEl
   if(b){b.hidden=ALEX_FIXA;b.classList.toggle('pri',ALEX_ON);b.textContent=ALEX_ON?'Visão Alexsander: ligada':'Visão Alexsander: desligada';b.setAttribute('aria-pressed',ALEX_ON?'true':'false')}
   if(n){n.hidden=!ALEX_ON||ALEX_FIXA;n.innerHTML='<b>Visão Alexsander ligada.</b> Aditivos com custo = receita · PJ com os encargos de CLT · sem créditos de PIS/COFINS de PJ · ISS 5% + PIS/COFINS 9,25% sobre a receita (incorrido e projetado). <a href="#" id="alexOff">Voltar aos números reais</a>';
     const o=document.getElementById('alexOff');if(o)o.onclick=e=>{e.preventDefault();alexSet(false)}}}
+// Gera a versão do Alexsander e grava à parte (perfil 'alexsander'): ele só lê essa linha (RLS), sem os números reais.
+async function alexGerar(){const st=window.__alexStore;if(!st)return;
+  if(!confirm('Gerar a visão Alexsander do fechamento '+mesLbl(D.ref)+' com as premissas e projeções atuais do site e gravar para o login dele?'))return;
+  const b=document.getElementById('alexGen');b.disabled=true;b.textContent='Gerando…';
+  const on0=ALEX_ON,ev0=EV;try{ALEX_ON=true;EV=false;aplicaManual();
+    const g=new Map();CUS1.forEach(c=>{const k=[c.OI,c.MES,c.WBS,c.TIPO,c.RATEIO?1:0].join('|');let o=g.get(k);if(!o){o={OI:c.OI,MES:c.MES,WBS:c.WBS,TIPO:c.TIPO,RATEIO:!!c.RATEIO,VALOR:0,_o:null,_m:-1};g.set(k,o)}
+      o.VALOR+=c.VALOR;const a=String(c.ORIGEM||'').startsWith('Visão Alexsander');if(!a&&Math.abs(c.VALOR)>o._m){o._m=Math.abs(c.VALOR);o._o=c.ORIGEM}});
+    const custo=[...g.values()].filter(o=>Math.abs(o.VALOR)>0.005).map(o=>({OI:o.OI,MES:o.MES,WBS:o.WBS,TIPO:o.TIPO,ORIGEM:o._o||'Premissa da diretoria',RATEIO:o.RATEIO,VALOR:o.VALOR}));
+    const X=Object.assign({},D,{custo,resumo:RES1,comp:COMP1,receita:REC0,receita_ev:[],custo_ev:[],ev_on:false,avisos:[],diverg:[],rub:[],visao_fixa:'alex_gerada',modo:'alexsander',
+      evol:RES1.filter(r=>r.OI!=='CONSOLIDADO').map(r=>({OI:r.OI,MARGEM_EAC:r.MARGEM_EAC,MARGEM_PROVAVEL:r.MARGEM_PROVAVEL,MARGEM_PESSIMISTA:r.MARGEM_PESSIMISTA,MARGEM_OTIMISTA:r.MARGEM_OTIMISTA,MARGEM_META:r.MARGEM_META,REF:D.ref}))});
+    ['hv','grade','hv_meses','cfg0','lanc','nd_base','alex','cfg_site','cfg_info','proj_manual','comp0'].forEach(k=>delete X[k]);
+    const {error}=await st.save(D.ref,JSON.parse(JSON.stringify(X)));
+    alert(error?'Não gravou: '+(error.message||error):'Visão Alexsander de '+mesLbl(D.ref)+' gravada. O login dele já vê esta versão.')}
+  catch(e){alert('Erro ao gerar: '+e.message)}finally{ALEX_ON=on0;EV=ev0;b.disabled=false;b.textContent='Gerar visão Alexsander';render()}}
 function alexSet(v){if(ALEX_FIXA)return;ALEX_ON=v;try{sessionStorage.setItem('painelAlex',v?'1':'0')}catch(e){};render()}
 function aplicaManual(){
   let C=baseCusto().slice();const novos=[],comp=[];const SH=D.oi_sh;
