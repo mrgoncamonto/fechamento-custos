@@ -130,6 +130,20 @@ td.drill:hover span,td.drill.on span{color:var(--s2);border-bottom-color:var(--s
 .det .x{float:right;border:none;background:none;color:var(--muted);cursor:pointer;font-size:18px;line-height:1}
 .gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 32px;font-size:12px;color:var(--muted)}
 .gloss b{color:var(--text);font-weight:500}
+.calc-grid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:20px;align-items:start}
+@media (max-width:900px){.calc-grid{grid-template-columns:1fr}}
+.calc-ops fieldset{border:1px solid var(--grid);border-radius:12px;padding:10px 14px;margin:0 0 10px}
+.calc-ops legend{font-size:12px;font-weight:600;color:var(--text2);padding:0 4px}
+.calc-ops label{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0;cursor:pointer;line-height:1.35}
+.calc-ops label input{margin-top:2px}
+.calc-pre{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.calc-pre button{border:1px solid var(--grid);background:var(--card,transparent);color:var(--text);border-radius:999px;padding:5px 12px;font:inherit;font-size:12px;cursor:pointer}
+.calc-pre button.on{background:var(--s2,#EE6862);color:#fff;border-color:transparent}
+table.calc td,table.calc th{padding:6px 10px;text-align:right;white-space:nowrap}
+table.calc td:first-child,table.calc th:first-child{text-align:left;white-space:normal}
+table.calc tr.tot td{font-weight:700;border-top:2px solid var(--rule)}
+table.calc tr.mg td{font-weight:700;font-size:15px}
+table.calc tr.off td{color:var(--text3,#999)}
 .seg{display:flex;gap:2px;height:28px;margin:6px 0 10px}
 .seg div{border-radius:4px;color:#fff;font-size:11px;font-weight:500;display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden;min-width:0}
 .segleg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:var(--text2);margin-bottom:14px}
@@ -400,6 +414,7 @@ table.hist th.inc{border-right:1px solid var(--rule)}
   <button class="tab" role="tab" data-pg="hist" aria-selected="false">Histograma</button>
   <button class="tab" role="tab" data-pg="fc" aria-selected="false">Fluxo de Caixa</button>
   <button class="tab" role="tab" data-pg="proj" id="tabP" aria-selected="false">Projeções</button>
+  <button class="tab" role="tab" data-pg="calc" id="tabC" aria-selected="false">Calculadora de margem</button>
   <button class="tab" role="tab" data-pg="av" id="tabA" aria-selected="false">Avisos do motor <span class="cnt" id="avCnt"></span></button>
   <span class="sp"></span>
   <label class="chk" id="evWrap"><input type="checkbox" id="evChk"> Incluir receita eventual <span id="evVal"></span></label>
@@ -439,6 +454,16 @@ table.hist th.inc{border-right:1px solid var(--rule)}
     <div class="faixa"></div>
     <div class="placa"><div class="sign"><span>🚧</span></div><div><h3>Em confecção</h3><p>O fluxo de caixa projetado (entradas pela medição e prazo de recebimento, saídas de pessoal, despesas diretas, subcontratados, indiretas e impostos) está sendo montado e entra nesta tela nos próximos fechamentos.</p></div></div>
     <div class="faixa"></div>
+  </div>
+  <div class="card" data-tela="calc">
+    <h2>Calculadora de margem</h2>
+    <p class="hint">Marque e desmarque cada ajuste da Visão Alexsander e veja a margem no término das obras mudar na hora. Parte dos números reais do fechamento (incorrido + projetado); o custo do 1053E já entra rateado em cada obra. Só administradores veem esta tela.</p>
+    <div class="calc-pre" id="calcPre"></div>
+    <div class="calc-grid">
+      <div class="calc-ops" id="calcOps"></div>
+      <div class="tbl-wrap"><table id="tCalc" class="calc"></table></div>
+    </div>
+    <p class="hint" id="calcNota"></p>
   </div>
   <div class="card" data-tela="cen">
     <h2>Estudo de Cenários</h2>
@@ -631,7 +656,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('a.premlk');if(!a
   else{const b=a.nextElementSibling;if(b&&b.classList.contains('ii'))b.click()}});
 document.querySelectorAll('#nav .tab').forEach(b=>b.onclick=()=>{PG=b.dataset.pg;try{sessionStorage.setItem('painelEngPG',PG)}catch(e){};pagina();window.scrollTo(0,0)});
 function pagina(){
-  const tA=document.getElementById('tabA');if(PG==='av'&&(!tA||getComputedStyle(tA).display==='none'))PG='res';if(PG==='proj'&&!ADMIN)PG='res';
+  const tA=document.getElementById('tabA');if(PG==='av'&&(!tA||getComputedStyle(tA).display==='none'))PG='res';if((PG==='proj'||PG==='calc')&&!ADMIN)PG='res';
   document.getElementById('pgFech').hidden=PG==='av';document.getElementById('pgAvisos').hidden=PG!=='av';
   document.querySelectorAll('#nav .tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.pg===PG));
   document.querySelectorAll('#pgFech [data-tela]').forEach(e=>e.classList.toggle('fora',!(e.dataset.tela===PG||e.dataset.tela==='todas')));
@@ -1048,7 +1073,7 @@ function render(){
   document.getElementById('evVal').textContent=ev?'('+M(ev)+')':'(nenhuma nesta visão)';
   ck.onchange=()=>{EV=ck.checked;try{localStorage.setItem('painelEngEV',EV?'1':'0')}catch(e){};render()};
   filtros();kpis();compOIs();
-  if(PG==='cen')cenarios();if(PG==='rec')recComp();if(PG==='cur'){mensal();hh();avanco();rateio()}if(PG==='cen')origem();if(PG==='radar')radar();if(PG==='hist')histograma();if(PG==='proj')telaProj();
+  if(PG==='cen')cenarios();if(PG==='rec')recComp();if(PG==='cur'){mensal();hh();avanco();rateio()}if(PG==='cen')origem();if(PG==='radar')radar();if(PG==='hist')histograma();if(PG==='proj')telaProj();if(PG==='calc')calcMargem();
   ['tRecC','tOrig','tRat','tPvR'].forEach(totTopo);
   document.getElementById('avisos').innerHTML=D.avisos.length?D.avisos.map(a=>'<li>'+a+'</li>').join(''):'<li>Sem avisos.</li>';
   document.getElementById('avCnt').textContent=D.avisos.length;
@@ -1338,6 +1363,69 @@ function alexRows(C){const SH=D.oi_sh,ref=D.ref,A=alexBase(),out=[];
     Object.entries(sai).forEach(([ms,v])=>push(SH,ms,'01.02.05.01','PROJ','Visão Alexsander: PJ com encargos de CLT (saída '+SH+')',true,-v))}
   else (A.pj_proj||[]).forEach(x=>enc.forEach(e=>{const d=e.CLT-e.PJ;if(d)lanca(x.OI,x.MES,e.W,'PROJ','Visão Alexsander: PJ com encargos de CLT',x.VALOR*d)}));
   return out}
+// ---------- Calculadora de margem (Visão Alexsander, só admin) ----------
+const CALC_PRESETS=[
+  ['Números reais',{adit:false,enc:'0',cred:'0',iss:false,pc:false,cont:false}],
+  ['Visão Alexsander (atual)',{adit:true,enc:'full',cred:'all',iss:true,pc:true,cont:false}],
+  ['A. sem custo do aditivo',{adit:false,enc:'full',cred:'all',iss:true,pc:true,cont:false}],
+  ['B. A + sem gratificação',{adit:false,enc:'semgrat',cred:'all',iss:true,pc:true,cont:false}],
+  ['C. B + PJ só INSS/FGTS',{adit:false,enc:'inssfgts',cred:'all',iss:true,pc:true,cont:false}],
+  ['D. sem encargos de PJ',{adit:false,enc:'0',cred:'all',iss:true,pc:true,cont:false}]];
+let CALC=(()=>{try{const v=JSON.parse(localStorage.getItem('painelCalc')||'null');if(v)return v}catch(e){}return Object.assign({},CALC_PRESETS[1][1])})();
+function calcComp(){const SH=D.oi_sh,ref=D.ref,OB=D.ois.filter(o=>o!==SH);
+  const base=(CUS1||CUS0).filter(c=>!String(c.ORIGEM||'').startsWith('Visão Alexsander'));
+  const z=()=>({rec:0,recI:0,cus:0,adit:0,issOrig:0,iss:0,pc:0,credAll:0,credPJ:0,cont:0,enc:{}});const T={};OB.forEach(o=>T[o]=z());
+  REC0.forEach(x=>{const t=T[x.OI];if(!t)return;t.rec+=x.VALOR;if(x.MES<=ref&&x.TIPO!=='Eventual')t.recI+=x.VALOR});
+  base.forEach(c=>{const t=T[c.OI];if(t)t.cus+=c.VALOR});
+  alexRows(base).forEach(r=>{const t=T[r.OI];if(!t)return;const g=r.ORIGEM;
+    if(/aditivo/.test(g))t.adit+=r.VALOR;
+    else if(/retira o imposto original/.test(g))t.issOrig+=r.VALOR;
+    else if(/ISS 5%/.test(g)){t.iss+=r.VALOR*ALEX.ISS/(ALEX.ISS+ALEX.PISCOF);t.pc+=r.VALOR*ALEX.PISCOF/(ALEX.ISS+ALEX.PISCOF)}
+    else if(/sem crédito PIS\/COFINS/.test(g))t.credAll+=r.VALOR;
+    else if(/PJ com encargos de CLT/.test(g))t.enc[r.WBS]=(t.enc[r.WBS]||0)+r.VALOR});
+  // crédito de PIS/COFINS só das NFs de PJ (lançamentos do Razão); o do 1053E vai pela chave da ND do mês
+  const A=alexBase(),key={};(A.key||[]).forEach(k=>{(key[k.MES]||(key[k.MES]={}))[k.OI]=k.PCT});
+  const kMes=m=>{if(key[m])return key[m];const ks=Object.keys(key).sort();const a=ks.filter(x=>x<=m);return key[a.length?a[a.length-1]:ks[0]]||{}};
+  (D.lanc||[]).forEach(l=>{const [o,m,w,,,dt,v,nd]=l;if(nd||w!=='01.04.02.02'||!/PJ-\d/.test(dt||''))return;
+    if(T[o])T[o].credPJ-=v;else if(o===SH){const k=kMes(m);Object.entries(k).forEach(([d,p])=>{if(T[d])T[d].credPJ-=v*p})}});
+  OB.forEach(o=>{T[o].cont=0.03*T[o].recI});return {OB,T}}
+function calcEnc(t,op){let s=0;Object.entries(t.enc).forEach(([w,v])=>{if(op==='0')return;if(op==='semgrat'&&w==='01.01.02.13')return;if(op==='inssfgts'&&w!=='01.01.02.01'&&w!=='01.01.02.02')return;s+=v});return s}
+function calcMargem(){const {OB,T}=calcComp();const S=CALC;
+  const encPct=op=>{const E=(CFG&&CFG.encargos)||[];let s=0;E.forEach(e=>{const w=e.W;if(op==='0')return;if(op==='semgrat'&&w==='01.01.02.13')return;if(op==='inssfgts'&&w!=='01.01.02.01'&&w!=='01.01.02.02')return;s+=+e.CLT||0});return s};
+  const ops=document.getElementById('calcOps');const ck=(k,txt)=>`<label><input type="checkbox" data-k="${k}" ${S[k]?'checked':''}> <span>${txt}</span></label>`;
+  const rd=(k,v,txt)=>`<label><input type="radio" name="calc_${k}" data-k="${k}" value="${v}" ${S[k]===v?'checked':''}> <span>${txt}</span></label>`;
+  const pct=v=>(v*100).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
+  ops.innerHTML=`<fieldset><legend>Aditivos</legend>${ck('adit','Custo do aditivo = 100% da receita do aditivo')}</fieldset>
+   <fieldset><legend>Encargos de CLT nos PJs</legend>${rd('enc','full','Completos ('+pct(encPct('full'))+')')}${rd('enc','semgrat','Completos sem gratificação ('+pct(encPct('semgrat'))+')')}${rd('enc','inssfgts','Só INSS e FGTS ('+pct(encPct('inssfgts'))+')')}${rd('enc','0','Nenhum (como é hoje)')}</fieldset>
+   <fieldset><legend>Crédito de PIS/COFINS</legend>${rd('cred','0','Mantém todos (como é hoje)')}${rd('cred','pj','Tira só o das NFs de PJ')}${rd('cred','all','Tira todos')}</fieldset>
+   <fieldset><legend>Impostos sobre a receita</legend>${ck('iss','ISS 5% (substitui o ISS lançado)')}${ck('pc','PIS/COFINS 9,25%')}</fieldset>
+   <fieldset><legend>Contingência</legend>${ck('cont','3% sobre a receita incorrida')}</fieldset>`;
+  const salva=()=>{try{localStorage.setItem('painelCalc',JSON.stringify(CALC))}catch(e){}calcMargem()};
+  ops.querySelectorAll('input').forEach(i=>i.onchange=()=>{CALC[i.dataset.k]=i.type==='checkbox'?i.checked:i.value;salva()});
+  const pre=document.getElementById('calcPre');const igual=p=>Object.keys(p).every(k=>p[k]===S[k]);
+  pre.innerHTML='<span class="hint" style="align-self:center;margin:0">Atalhos:</span>'+CALC_PRESETS.map(([n,p],i)=>`<button data-i="${i}" class="${igual(p)?'on':''}">${n}</button>`).join('');
+  pre.querySelectorAll('button').forEach(b=>b.onclick=()=>{CALC=Object.assign({},CALC_PRESETS[+b.dataset.i][1]);salva()});
+  // linhas: custo adicional (positivo = piora a margem)
+  const L=[['Aditivo: custo = receita',t=>S.adit?t.adit:0,S.adit],
+    ['Encargos de CLT nos PJs',t=>calcEnc(t,S.enc),S.enc!=='0'],
+    ['Crédito de PIS/COFINS retirado',t=>S.cred==='all'?t.credAll:S.cred==='pj'?t.credPJ:0,S.cred!=='0'],
+    ['ISS 5% sobre a receita (menos o ISS lançado)',t=>S.iss?t.iss+t.issOrig:0,S.iss],
+    ['PIS/COFINS 9,25% sobre a receita',t=>S.pc?t.pc:0,S.pc],
+    ['Contingência 3% da receita incorrida',t=>S.cont?t.cont:0,S.cont]];
+  const cols=[...OB.map(o=>[o,[o]]),['3 obras',OB]];
+  const sum=(os,f)=>os.reduce((a,o)=>a+f(T[o]),0);
+  let h='<thead><tr><th>R$ mil (incorrido + projetado)</th>'+cols.map(c=>`<th>${c[0]}</th>`).join('')+'</tr></thead><tbody>';
+  const k=v=>R(v/1e3);
+  h+='<tr><td>Receita</td>'+cols.map(([,os])=>`<td>${k(sum(os,t=>t.rec))}</td>`).join('')+'</tr>';
+  h+='<tr><td>Custo real</td>'+cols.map(([,os])=>`<td>${k(-sum(os,t=>t.cus))}</td>`).join('')+'</tr>';
+  h+='<tr class="tot"><td>Resultado real</td>'+cols.map(([,os])=>`<td>${k(sum(os,t=>t.rec-t.cus))}</td>`).join('')+'</tr>';
+  h+='<tr><td>Margem real</td>'+cols.map(([,os])=>{const r=sum(os,t=>t.rec);return `<td>${P(r?sum(os,t=>t.rec-t.cus)/r:null)}</td>`}).join('')+'</tr>';
+  L.forEach(([n,f,on])=>{h+=`<tr class="${on?'':'off'}"><td>${n}</td>`+cols.map(([,os])=>`<td>${on?k(-sum(os,f)):'–'}</td>`).join('')+'</tr>'});
+  const aj=t=>L.reduce((a,[,f])=>a+f(t),0);
+  h+='<tr class="tot"><td>Resultado ajustado</td>'+cols.map(([,os])=>`<td>${k(sum(os,t=>t.rec-t.cus-aj(t)))}</td>`).join('')+'</tr>';
+  h+='<tr class="mg"><td>Margem ajustada</td>'+cols.map(([,os])=>{const r=sum(os,t=>t.rec);return `<td>${P(r?sum(os,t=>t.rec-t.cus-aj(t))/r:null)}</td>`}).join('')+'</tr></tbody>';
+  document.getElementById('tCalc').innerHTML=h;
+  document.getElementById('calcNota').innerHTML='Valores negativos são custo a mais. O custo do 1053E entra rateado (incorrido pela chave das NDs, projetado pelo HH do histograma). Encargos e crédito de PJ: NFs com fornecedor "PJ-" na rubrica de salários. A calculadora não muda o site nem a Visão Alexsander; é só para simular.'}
 function alexBarra(){const b=document.getElementById('alexBtn'),n=document.getElementById('alexNota');
   if(b){b.hidden=ALEX_FIXA;b.classList.toggle('pri',ALEX_ON);b.textContent=ALEX_ON?'Visão Alexsander: ligada':'Visão Alexsander: desligada';b.setAttribute('aria-pressed',ALEX_ON?'true':'false')}
   if(n){n.hidden=!ALEX_ON||ALEX_FIXA;n.innerHTML='<b>Visão Alexsander ligada.</b> Aditivos com custo = receita · PJ com os encargos de CLT · sem créditos de PIS/COFINS · ISS 5% + PIS/COFINS 9,25% sobre a receita (incorrido e projetado). <a href="#" id="alexOff">Voltar aos números reais</a>';
@@ -1919,7 +2007,7 @@ function exportarExcel(){const VIS=o=>D.ois.includes(o);
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
 document.getElementById('btnXls').onclick=exportarExcel;
-if(!ADMIN){const t=document.getElementById('tabP');if(t)t.style.display='none'}
+if(!ADMIN){['tabP','tabC'].forEach(i=>{const t=document.getElementById(i);if(t)t.style.display='none'})}
 (async()=>{if(STORE.local&&ADMIN){try{PMAN=await STORE.load()}catch(e){}}pagina()})();
 </script>
 </body>
