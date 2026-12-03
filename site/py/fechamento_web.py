@@ -11,7 +11,10 @@ RENOMEIA = {'DATA': 'DATA LANÇAMENTO', 'EMPRESA': 'COLIGADA', 'CNPJ': 'CNPJ COL
 
 def _um(pasta, padrao='*.xls*'):
     a = sorted(glob.glob(os.path.join(pasta, padrao)))
-    return a[-1] if a else None
+    if len(a) > 1:  # nunca escolher pelo nome: com 2 arquivos, o mais antigo podia ser usado sem aviso
+        raise ValueError('Mais de um arquivo em "%s": %s. Apague o antigo na tabela de arquivos (botão ✕) e processe de novo.'
+                         % (os.path.basename(pasta), ', '.join(os.path.basename(x) for x in a)))
+    return a[0] if a else None
 
 def ler_pessoas(arq):
     p = pd.read_excel(arq, dtype=object)

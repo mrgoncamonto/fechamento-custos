@@ -77,6 +77,7 @@ function pastaDe(n){const s=n.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCas
   if(!/\.XLS[XM]?$/.test(s))return null;
   if(/BASE_ENGENHARIA/.test(s))return 'base';if(/REGRAS/.test(s))return 'regras';if(/PESSOAS/.test(s))return 'pessoas';
   if(/LOTE/.test(s)&&/FOPAG/.test(s))return 'fopag';if(/RAZAO/.test(s))return 'razao';if(/RADAR/.test(s))return 'radar';if(/^EXTRATO/.test(s))return 'fechado';return null}
+const UNICOS=['base','regras','pessoas','fechado'];
 const limpa=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\- ]+/g,'_');
 // armazenamento (Supabase Storage, pasta por tipo); nos testes window.__STORE substitui
 let ST=window.__STORE||null, SB=null, EMAIL='';
@@ -109,7 +110,9 @@ async function receber(files){
     else lista.push({name:f.name,get:async()=>new Uint8Array(await f.arrayBuffer())})}
   const ign=[];let n=0;
   for(const f of lista){const p=pastaDe(f.name);if(!p){ign.push(f.name);continue}
-    msg('mUp',`Guardando ${f.name}…`,'ok');await ST.put(p+'/'+limpa(f.name),await f.get());n++}
+    msg('mUp',`Guardando ${f.name}…`,'ok');const nm=limpa(f.name);await ST.put(p+'/'+nm,await f.get());n++;
+    // BASE, REGRAS, PESSOAS e extrato: o arquivo novo substitui o anterior, que vai para <pasta>_antigos
+    if(UNICOS.includes(p))for(const o of (ARQS[p]||[]).filter(o=>o.name!==nm)){await ST.put(p+'_antigos/'+o.name,await ST.get(p+'/'+o.name));await ST.del(p+'/'+o.name)}}
   msg('mUp',`${n} arquivo(s) guardado(s).`+(ign.length?` Não reconhecidos (nome fora do padrão): ${ign.join(', ')}.`:''),ign.length?'err':'ok');
   await listar()}
 const drop=$('drop');drop.onclick=()=>$('arq').click();$('arq').onchange=e=>receber([...e.target.files]).catch(er=>msg('mUp','Erro: '+er.message,'err'));
@@ -137,6 +140,16 @@ $('bProc').onclick=async()=>{
   const ref=$('ref').value;if(!/^\d{4}-\d{2}$/.test(ref))return msg('mProc','Escolha o mês.','err');
   const falta=PASTAS.filter(([p,,o])=>/obrigat/.test(o)&&!ARQS[p].length).map(([,t])=>t);
   if(falta.length)return msg('mProc','Faltam arquivos: '+falta.join(', '),'err');
+  // só pode haver um arquivo de BASE, REGRAS, PESSOAS e extrato: o repetido vai para <pasta>_antigos (não se perde).
+  // Sai primeiro o que já tem cópia igual (nome e tamanho) em _antigos; se ainda sobrar mais de um, fica o mais recente.
+  let mexeu=false;
+  for(const p of UNICOS){if(ARQS[p].length<2)continue;const ant=await ST.list(p+'_antigos');const igual=f=>ant.some(a=>a.name===f.name&&a.size===f.size);
+    const arq=async f=>{if(!igual(f))await ST.put(p+'_antigos/'+f.name,await ST.get(p+'/'+f.name));await ST.del(p+'/'+f.name);ARQS[p]=ARQS[p].filter(x=>x!==f);mexeu=true;log('Arquivo repetido em '+p+': '+f.name+' foi para '+p+'_antigos.')};
+    for(const f of ARQS[p].filter(igual))if(ARQS[p].length>1)await arq(f);
+    if(ARQS[p].length>1){const o=[...ARQS[p]].sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));if(o[0].at&&o[0].at!==o[1].at)for(const f of o.slice(1))await arq(f)}}
+  if(mexeu)await listar();
+  const dup=PASTAS.filter(([p])=>UNICOS.includes(p)&&ARQS[p].length>1).map(([p,t])=>t+' ('+ARQS[p].map(f=>f.name).join(', ')+')');
+  if(dup.length)return msg('mProc','Só pode haver um arquivo de cada: '+dup.join('; ')+'. Apague o antigo (✕) e processe de novo.','err');
   $('bProc').disabled=true;$('cRes').hidden=true;$('log').textContent='';msg('mProc','Processando…','ok');const t0=Date.now();
   try{const py=await python();
     rm(py,'/in');rm(py,'/out');

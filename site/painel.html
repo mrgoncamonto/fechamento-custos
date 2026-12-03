@@ -161,7 +161,7 @@ table.acp .c0{min-width:96px}table.acp .c1{min-width:260px;max-width:340px;overf
 .radar-wrap thead th.fz{z-index:4;background:var(--acph)}
 .radar-wrap .fzl{box-shadow:inset -1px 0 0 var(--rule),8px 0 10px -8px rgba(0,0,0,.25)}
 table.acp tbody tr{background:var(--panel)}
-table.acp th.mp{background:var(--acph);opacity:.75}table.acp td.mp{background:var(--acpf)}
+table.acp th.mp{background:color-mix(in srgb,var(--acph) 70%,var(--panel));color:var(--text2)}table.acp td.mp{background:var(--acpf)}
 table.acp tr.hh td{font-weight:700}
 table.acp tr.mg{background:var(--acpm)}table.acp tr.mg td{color:var(--acpt)!important;font-weight:700;background:var(--acpm)}
 table.acp tr.rg{background:var(--acp2)}table.acp tr.rg td{color:var(--acpt)!important;font-weight:700;background:var(--acp2)}
@@ -245,7 +245,7 @@ th .ii,tr.mae .ii{border-color:currentColor;color:inherit;opacity:.75}
 tr.fora-cons td{opacity:.45}
 
 /* ---- lançamentos (clique no valor) e NDs ---- */
-td.lk{cursor:pointer}td.lk:hover{outline:1px solid var(--brand1);outline-offset:-1px;background:color-mix(in srgb,var(--brand1) 8%,transparent)}
+td.lk{cursor:pointer}td.lk:hover{outline:1px solid var(--brand1);outline-offset:-1px;background-image:linear-gradient(color-mix(in srgb,var(--brand1) 8%,transparent),color-mix(in srgb,var(--brand1) 8%,transparent))}
 dialog#dlgLanc{border:1px solid var(--rule);border-radius:8px;padding:0;background:var(--panel);color:var(--text);width:min(980px,96vw);max-height:90vh}
 dialog#dlgLanc::backdrop{background:rgba(0,0,0,.35)}
 .lh{display:flex;gap:10px;align-items:flex-start;padding:14px 16px 8px;border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(--panel)}.lh b{font-size:14px}.lh .sub{font-size:12px;color:var(--text2)}.lh .x{margin-left:auto}
@@ -321,7 +321,8 @@ table{font-size:13px}
 th,td{border-bottom:1px solid var(--grid)}
 th{background:var(--panel);text-transform:none;letter-spacing:0;font-size:12px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--rule)}
 tbody tr{transition:background-color .15s}
-tbody tr:hover td{background-color:color-mix(in srgb,var(--fill2) 60%,transparent)}
+tbody tr:hover td:where(:not(.fz)){background-color:color-mix(in srgb,var(--fill2) 60%,transparent)}
+:where(tbody tr:hover) td.fz{background-image:linear-gradient(color-mix(in srgb,var(--fill2) 60%,transparent),color-mix(in srgb,var(--fill2) 60%,transparent))}
 tr.tot td{border-top:1px solid var(--rule)}tr.tot.topo td{border-bottom:1px solid var(--rule);font-weight:700}
 /* ACP (Radar, Histograma): mesmas cores, cantos arredondados, sem grade */
 .radar-wrap,.calbox{border:none;border-radius:var(--rs);box-shadow:inset 0 0 0 1px var(--grid)}
@@ -694,13 +695,18 @@ const usa=c=>sel().includes(c.OI)&&!(SEL==='CONSOLIDADO'&&(consTodas()?c.RATEIO:
 function hhUsa(os){os=os||sel();const parc=SEL==='CONSOLIDADO'&&!consTodas()&&os.includes(D.oi_sh);const L=D.hh.filter(x=>os.includes(x.OI));if(!parc)return L;
   const tot={},mk={};D.hh.forEach(x=>{if(x.OI===D.oi_sh)return;const k=x.TIPO+'|'+x.MES;tot[k]=(tot[k]||0)+(+x.HH||0);if(os.includes(x.OI))mk[k]=(mk[k]||0)+(+x.HH||0)});
   return L.map(x=>{if(x.OI!==D.oi_sh)return x;const k=x.TIPO+'|'+x.MES,f=tot[k]?(mk[k]||0)/tot[k]:0;return {...x,HH:(+x.HH||0)*f,VALOR:(+x.VALOR||0)*f,HH_HISTOGRAMA:x.HH_HISTOGRAMA==null?null:x.HH_HISTOGRAMA*f}})}
+// Histograma no Consolidado parcial (Matheus 03/12, até a revisão dos histogramas do 06/07 e UFN-III): o 1053E entra na proporção das obras marcadas,
+// como no HH: previsto pela parte das obras no HH do histograma do mês; incorrido pela parte no HH incorrido do mês
+function histUsa(arr,real){const os=sel();const L=(arr||[]).filter(x=>os.includes(x.OI));if(!(SEL==='CONSOLIDADO'&&!consTodas()&&os.includes(D.oi_sh)))return L;
+  const tot={},mk={};D.hh.forEach(x=>{if(x.OI===D.oi_sh)return;const v=real?(x.TIPO==='REAL'?+x.HH||0:0):(+x.HH_HISTOGRAMA||0);tot[x.MES]=(tot[x.MES]||0)+v;if(os.includes(x.OI))mk[x.MES]=(mk[x.MES]||0)+v});
+  return L.map(x=>x.OI!==D.oi_sh?x:{...x,FTE:(+x.FTE||0)*(tot[x.MES]?(mk[x.MES]||0)/tot[x.MES]:0)})}
 function consAgreg(os){const rs=D.resumo.filter(r=>os.includes(r.OI));const base=D.resumo.find(r=>r.OI==='CONSOLIDADO')||rs[0]||{};const c={OI:'CONSOLIDADO',PARCIAL:true};
   Object.keys(base).forEach(k=>{if(k==='OI'||/^(MARGEM_|RS_HH_)/.test(k)||['OIS_ORCADAS','AVANCO_REAL','CUSTO_AVANCO','PARCIAL'].includes(k))return;c[k]=rs.reduce((t,r)=>t+(+r[k]||0),0)});
   c.AVANCO_REAL=null;c.CUSTO_AVANCO=null;c.MARGEM_AVANCO=null;
   c.RS_HH_ORCADO=c.HH_ORCADO?c.CUSTO_PESSOAL_ORCADO/c.HH_ORCADO:null;
   const hp=rs.reduce((t,r)=>t+(+r.HH_PROJ||0),0);c.RS_HH_PROJ=hp?rs.reduce((t,r)=>t+(+r.RS_HH_PROJ||0)*(+r.HH_PROJ||0),0)/hp:null;
   const ms=[...new Set(D.hh.filter(x=>x.TIPO==='REAL'&&x.MES<=D.ref).map(x=>x.MES))].sort().slice(-(D.n_idx||3));let v=0,h=0;
-  D.hh.forEach(x=>{if(x.TIPO==='REAL'&&os.includes(x.OI)&&ms.includes(x.MES)){v+=+x.VALOR||0;h+=+x.HH||0}});c.RS_HH_REAL_ULT=h?v/h:null;
+  hhUsa(os).forEach(x=>{if(x.TIPO==='REAL'&&ms.includes(x.MES)){v+=+x.VALOR||0;h+=+x.HH||0}});c.RS_HH_REAL_ULT=h?v/h:null;
   if(os.includes(D.oi_sh)){const sh=D.resumo.find(r=>r.OI===D.oi_sh)||{};let hr=0,hp=0;hhUsa(os).forEach(x=>{if(x.OI!==D.oi_sh)return;if(x.TIPO==='REAL'&&x.MES<=D.ref)hr+=+x.HH||0;else if(x.TIPO!=='REAL'&&x.MES>D.ref)hp+=+x.HH||0});
     c.HH_REAL=(c.HH_REAL||0)-(+sh.HH_REAL||0)+hr;c.HH_PROJ=(c.HH_PROJ||0)-(+sh.HH_PROJ||0)+hp;
     const w=r=>r.OI===D.oi_sh?hp:(+r.HH_PROJ||0),tw=rs.reduce((t,r)=>t+w(r),0);c.RS_HH_PROJ=tw?rs.reduce((t,r)=>t+(+r.RS_HH_PROJ||0)*w(r),0)/tw:null}
@@ -1069,7 +1075,7 @@ function totTopo(id){const t=document.getElementById(id);if(!t)return;const tot=
 function render(){
   aplicaEV();alexBarra();{const b=document.getElementById('alexBtn');if(b)b.onclick=()=>alexSet(!ALEX_ON)}{const g=document.getElementById('leiGen');if(g){g.hidden=!window.__alexStore;g.onclick=()=>gerarVisao('leitura')}}{const g=document.getElementById('alexGen');if(g){g.hidden=!window.__alexStore;g.onclick=alexGerar}}
   const ev=D.receita_ev.filter(x=>sel().includes(x.OI)).reduce((a,x)=>a+x.VALOR,0);const w=document.getElementById('evWrap');
-  w.hidden=!D.receita_ev.length;const ck=document.getElementById('evChk');ck.checked=EV;
+  w.hidden=!D.receita_ev.some(x=>D.ois.includes(x.OI));const ck=document.getElementById('evChk');ck.checked=EV;
   document.getElementById('evVal').textContent=ev?'('+M(ev)+')':'(nenhuma nesta visão)';
   ck.onchange=()=>{EV=ck.checked;try{localStorage.setItem('painelEngEV',EV?'1':'0')}catch(e){};render()};
   filtros();kpis();compOIs();
@@ -1212,7 +1218,7 @@ function radar(){
     const vis=visivel(k);const tog=temFilho(k)?(aberto(k)?'o':'c'):'';
     h+=linha('l'+Math.min(lv,4),k,(desc[k]||(k==='PENDENTE'?'WBS pendente de classificação':k))+(k==='01.04.01.01'?ovhLk():''),hhR?I/hhR:null,hhP?Pj/hhP:null,MT[k]??(lv===1&&mg?mg:null),arr,tog,` data-k="${k}" data-lv="${lv}"${vis?'':' hidden'}`)});
   if(mg)h+=`<tr class="l2"><td class="c0"></td><td class="c1">Meta global sem abertura por rubrica</td><td></td><td></td><td>${f0(mg)}</td><td></td><td></td><td></td><td></td>${ms.map(()=>'<td></td>').join('')}</tr>`;
-  const t=document.getElementById('tRadar');t.innerHTML=h+'</tbody>';requestAnimationFrame(()=>congela(t,[0,1,6,7,8]));
+  const t=document.getElementById('tRadar');t.innerHTML=h+'</tbody>';requestAnimationFrame(()=>congela(t,[0,1,4,6,7,8]));
   t.querySelectorAll('td.lk').forEach(td=>td.onclick=()=>{const k=td.parentElement.dataset.k;abreLanc(k,td.dataset.m)});
   t.querySelectorAll('td.tog').forEach(td=>td.onclick=()=>{const k=td.parentElement.dataset.k;RADAR_EXP.set(k,!aberto(k));radar()});
   document.getElementById('radarSub').textContent=`${SEL==='CONSOLIDADO'?(consTodas()?'Consolidado das OIs (sem o rateio interno do '+D.oi_sh+', que se anula)':'Consolidado de '+sel().join(', ')+' (cada obra com a ND que recebe do '+D.oi_sh+')'):SEL} · meses até ${mesLbl(ref)} = incorrido; depois = projetado · valores em R$. Clique no código da rubrica (nível 3) para abrir o detalhe.`;
@@ -1226,7 +1232,7 @@ let HIST_MODO=(()=>{try{return sessionStorage.getItem('painelHistModo')||'eq'}ca
 const fCmp=f=>{f=String(f||'').trim();return (D.func_cmp||{})[f]||f};
 function histFun(box){
   const ois=sel(),fq=v=>!v||Math.abs(v)<0.005?'':(Math.abs(v-Math.round(v))<0.005?String(Math.round(v)):v.toFixed(1).replace('.',','));
-  const P=(D.hist||[]).filter(x=>ois.includes(x.OI)),R=(D.hist_real||[]).filter(x=>ois.includes(x.OI)&&x.MES<=D.ref),Mt=(D.hist_meta||[]).filter(x=>ois.includes(x.OI));
+  const P=histUsa(D.hist),R=histUsa(D.hist_real,true).filter(x=>x.MES<=D.ref),Mt=(D.hist_meta||[]).filter(x=>ois.includes(x.OI));
   const ms=[...new Set([...P,...R,...Mt].map(x=>x.MES))].sort();const iM=Object.fromEntries(ms.map((m,i)=>[m,i]));const N=ms.length;const z=()=>new Array(N).fill(0);
   // equipe (disciplina) -> função; a meta já vem distribuída pelo motor entre as senioridades previstas da equipe
   const E={};const nv=()=>({m:z(),p:z(),r:z(),f:{}});const add=(x,k)=>{const eq=x.EQUIPE||'SEM EQUIPE',f=fCmp(x.FUNCAO);const e=E[eq]||(E[eq]=nv());e[k][iM[x.MES]]+=x.FTE;const o=e.f[f]||(e.f[f]={m:z(),p:z(),r:z()});o[k][iM[x.MES]]+=x.FTE};
@@ -1253,7 +1259,7 @@ function histFun(box){
   return {ms,T};
 }
 function histograma(){
-  const ois=sel();const rows=(D.hist||[]).filter(x=>ois.includes(x.OI));const rr=(D.hist_real||[]).filter(x=>ois.includes(x.OI)&&x.MES<=D.ref);
+  const rows=histUsa(D.hist);const rr=histUsa(D.hist_real,true).filter(x=>x.MES<=D.ref);
   const box=document.getElementById('histBox');
   if(!rows.length&&!rr.length){box.innerHTML='<div class="empty">Sem histograma para esta visão.</div>';document.getElementById('cHistW').style.display='none';return}
   document.getElementById('cHistW').style.display='';
@@ -1324,6 +1330,7 @@ const ALEX={ISS:0.05,PISCOF:0.0925,W_ADIT:'01.04.01.03',PCT_ADIT:1};
 const ALEX_FIXA=D.visao_fixa==='alex'||D.visao_fixa==='alex_gerada';
 let ALEX_ON=D.visao_fixa==='alex'||(!ALEX_FIXA&&(()=>{try{return sessionStorage.getItem('painelAlex')==='1'}catch(e){return false}})());
 if(D.estrutura&&!D.estrutura.some(e=>e.WBS===ALEX.W_ADIT)){const i=D.estrutura.findIndex(e=>e.WBS==='01.04.01.02');D.estrutura.splice(i<0?D.estrutura.length:i+1,0,{WBS:ALEX.W_ADIT,DESCRICAO:'Custo dos aditivos (= receita do aditivo)',NIVEL:4})}
+desc[ALEX.W_ADIT]=desc[ALEX.W_ADIT]||'Custo dos aditivos (= receita do aditivo)'; // o mapa de descrições foi montado antes desta linha
 // Sem D.alex (fechamento processado antes da visão): monta a base dos PJs pelos lançamentos (fornecedor PJ-xxx, sem ND)
 // e a chave do incorrido do compartilhado pelas NDs recebidas pelas obras no mês.
 function alexBase(){if(D.alex)return D.alex;if(D.__alexB)return D.__alexB;const pj={},kn={};
@@ -1332,6 +1339,11 @@ function alexBase(){if(D.alex)return D.alex;if(D.__alexB)return D.__alexB;const 
   const tm={};Object.entries(kn).forEach(([k,v])=>{const m=k.split('|')[1];tm[m]=(tm[m]||0)+v});
   return D.__alexB={pj:Object.entries(pj).map(([k,v])=>{const [OI,MES]=k.split('|');return {OI,MES,VALOR:v}}),
     key:Object.entries(kn).filter(([k])=>tm[k.split('|')[1]]>0).map(([k,v])=>{const [OI,MES]=k.split('|');return {OI,MES,PCT:v/tm[MES]}}),cred:[],pj_proj:[],enc:[]}}
+// projetado: diferença CLT − PJ dos encargos, rodando o motor do site com os PJ virando CLT -> [OI, MES, WBS, RATEIO('1'/'0'), VALOR]
+function alexPjClt(){const c2=clone(CFG);c2.funcoes.forEach(f=>{if(f.G==='PJ')f.G='CLT'});c2.efetivo.forEach(e=>{if(e.T==='PJ')e.T='CLT'});
+  const C2=ENG.aplicar(D,c2,CUS0).C;const m={};const ad=(c,sg)=>{if(c.TIPO!=='PROJ'||!String(c.WBS).startsWith('01.01.02'))return;const k=[c.OI,c.MES,c.WBS,c.RATEIO?1:0].join('|');m[k]=(m[k]||0)+sg*c.VALOR};
+  ENGR.C.forEach(c=>ad(c,-1));C2.forEach(c=>ad(c,1));
+  return Object.entries(m).filter(([,v])=>Math.abs(v)>0.005).map(([k,v])=>{const [o,ms,w,r]=k.split('|');return [o,ms,w,r,v]})}
 const ALEX_PADRAO={adit:true,enc:'full',cred:'all',iss:true,pc:true,cont:false};
 // regras da Visão Alexsander: escolhidas na Calculadora e salvas na configuração (cfg.alex); a versão gravada leva uma cópia (alex_opts)
 function alexOpts(){return Object.assign({},ALEX_PADRAO,(CFG&&CFG.alex)||D.alex_opts||{})}
@@ -1349,7 +1361,10 @@ function alexRows(C,O){O=O||alexOpts();const SH=D.oi_sh,ref=D.ref,A=alexBase(),o
   // 1) aditivos: custo = receita (parte da Monto medida + PLR a pagar)
   if(O.adit)(D.receita||[]).forEach(x=>{if(String(x.TIPO).startsWith('Aditivos'))push(x.OI,x.MES,ALEX.W_ADIT,x.MES<=ref?'REAL':'PROJ','Visão Alexsander: aditivo com custo = receita',false,x.VALOR*ALEX.PCT_ADIT)});
   // 2) impostos sobre a receita (substitui o ISS lançado/projetado)
-  if(O.iss)C.forEach(c=>{if(c.WBS==='01.04.02.01')push(c.OI,c.MES,c.WBS,c.TIPO,'Visão Alexsander: retira o imposto original',c.RATEIO,-c.VALOR)});
+  const saiI={};if(O.iss)C.forEach(c=>{if(c.WBS!=='01.04.02.01')return;push(c.OI,c.MES,c.WBS,c.TIPO,'Visão Alexsander: retira o imposto original',c.RATEIO,-c.VALOR);
+    if(c.RATEIO&&c.OI!==SH){const k=c.TIPO+'|'+c.MES;saiI[k]=(saiI[k]||0)+c.VALOR}});
+  // a parte do ISS do compartilhado que as obras receberam por ND volta na saída do compartilhado (mesma regra do crédito de PIS/COFINS abaixo)
+  Object.entries(saiI).forEach(([k,v])=>{const [t,m]=k.split('|');push(SH,m,'01.02.05.02',t,'Visão Alexsander: retira o imposto original (saída '+SH+')',true,v)});
   const tx=(O.iss?ALEX.ISS:0)+(O.pc?ALEX.PISCOF:0);
   const g={};(D.receita||[]).forEach(x=>{if(x.TIPO==='Eventual')return;const k=x.OI+'|'+x.MES;g[k]=(g[k]||0)+x.VALOR});
   if(tx)Object.entries(g).forEach(([k,v])=>{const [o,m]=k.split('|');push(o,m,'01.04.02.01',m<=ref?'REAL':'PROJ','Visão Alexsander: ISS 5% + PIS/COFINS 9,25% da receita',false,v*ALEX.ISS*(O.iss?1:0)+v*ALEX.PISCOF*(O.pc?1:0))});
@@ -1365,10 +1380,9 @@ function alexRows(C,O){O=O||alexOpts();const SH=D.oi_sh,ref=D.ref,A=alexBase(),o
   // 4) PJ com encargos de CLT: incorrido = NFs de PJ × % CLT; projetado = diferença CLT − PJ sobre a folha PJ do histograma
   const enc=(CFG&&CFG.encargos||A.enc||[]).map(e=>({W:e.W,CLT:+e.CLT||0,PJ:+e.PJ||0})).filter(e=>encWbsOk(O.enc,e.W));
   (A.pj||[]).forEach(x=>enc.forEach(e=>{if(e.CLT)lanca(x.OI,x.MES,e.W,'REAL','Visão Alexsander: PJ com encargos de CLT',x.VALOR*e.CLT)}));
-  if(CFG&&ENGR){const c2=clone(CFG);c2.funcoes.forEach(f=>{if(f.G==='PJ')f.G='CLT'});c2.efetivo.forEach(e=>{if(e.T==='PJ')e.T='CLT'});
-    const C2=ENG.aplicar(D,c2,CUS0).C;const m={};const ad=(c,sg)=>{if(c.TIPO!=='PROJ'||!String(c.WBS).startsWith('01.01.02'))return;const k=[c.OI,c.MES,c.WBS,c.RATEIO?1:0].join('|');m[k]=(m[k]||0)+sg*c.VALOR};
-    ENGR.C.forEach(c=>ad(c,-1));C2.forEach(c=>ad(c,1));Object.keys(m).forEach(k=>{if(!encWbsOk(O.enc,k.split('|')[2]))delete m[k]});const sai={};
-    Object.entries(m).forEach(([k,v])=>{const [o,ms,w,r]=k.split('|');push(o,ms,w,'PROJ','Visão Alexsander: PJ com encargos de CLT'+(r==='1'?' (rateio '+SH+')':''),r==='1',v);if(r==='1'&&o!==SH)sai[ms]=(sai[ms]||0)+v});
+  const pp=(CFG&&ENGR)?alexPjClt():A.pj_clt; // leitura recebe as linhas prontas do admin (gerarVisao), com as premissas do site
+  if(pp){const sai={};
+    pp.filter(([,,w])=>encWbsOk(O.enc,w)).forEach(([o,ms,w,r,v])=>{push(o,ms,w,'PROJ','Visão Alexsander: PJ com encargos de CLT'+(r==='1'?' (rateio '+SH+')':''),r==='1',v);if(r==='1'&&o!==SH)sai[ms]=(sai[ms]||0)+v});
     Object.entries(sai).forEach(([ms,v])=>push(SH,ms,'01.02.05.01','PROJ','Visão Alexsander: PJ com encargos de CLT (saída '+SH+')',true,-v))}
   else (A.pj_proj||[]).forEach(x=>enc.forEach(e=>{const d=e.CLT-e.PJ;if(d)lanca(x.OI,x.MES,e.W,'PROJ','Visão Alexsander: PJ com encargos de CLT',x.VALOR*d)}));
   return out}
@@ -1462,7 +1476,9 @@ async function gerarVisao(perfil,silencioso){const st=window.__alexStore;if(!st)
     const custo=ax?[...g.values()].filter(o=>Math.abs(o.VALOR)>0.005).map(o=>({OI:o.OI,MES:o.MES,WBS:o.WBS,TIPO:o.TIPO,ORIGEM:o._o||'Premissa da diretoria',RATEIO:o.RATEIO,VALOR:o.VALOR})):CUS1.map(c=>Object.assign({},c));
     aplicaEV();const X=Object.assign({},D,{custo,resumo:D.resumo,hh:D.hh,comp:COMP1,receita:REC0,receita_ev:[],custo_ev:[],ev_on:false,avisos:[],diverg:[],rub:[],modo:ax?'alexsander':'leitura',cfg_aplicada:new Date().toISOString(),alex_opts:alexOpts(),pct_overhead:CFG?+ENG.pv(CFG).PCT_OVERHEAD||0:(D.pct_overhead!=null?D.pct_overhead:null),
       evol:ax?D.resumo.filter(r=>r.OI!=='CONSOLIDADO').map(r=>({OI:r.OI,MARGEM_EAC:r.MARGEM_EAC,MARGEM_PROVAVEL:r.MARGEM_PROVAVEL,MARGEM_PESSIMISTA:r.MARGEM_PESSIMISTA,MARGEM_OTIMISTA:r.MARGEM_OTIMISTA,MARGEM_META:r.MARGEM_META,REF:D.ref})):D.evol});
-    if(ax)X.visao_fixa='alex_gerada';else delete X.visao_fixa;
+    if(ax)X.visao_fixa='alex_gerada';else{delete X.visao_fixa; // botão Visão Alexsander da diretoria = igual ao do admin
+      const A=alexBase(),cp={};(D.lanc||[]).forEach(([o,m,w,,,dt,v,nd])=>{if(!nd&&w==='01.04.02.02'&&/PJ-\d/.test(dt||'')){const k=o+'|'+m;cp[k]=(cp[k]||0)+v}});
+      X.alex=Object.assign({},A,{enc:(CFG&&CFG.encargos)||A.enc||[],cred_pj:Object.entries(cp).map(([k,v])=>{const [OI,MES]=k.split('|');return {OI,MES,VALOR:v}})});if(CFG&&ENGR)X.alex.pj_clt=alexPjClt()}
     ['hv','grade','hv_meses','cfg0','lanc','nd_base','cfg_site','cfg_info','proj_manual','comp0','__alexB','__fimP'].concat(ax?['alex']:[]).forEach(k=>delete X[k]);
     const {error}=await st.save(D.ref,JSON.parse(JSON.stringify(X)),perfil);res={error};if(!silencioso)alert(error?'Não gravou: '+(error.message||error):(ax?'Visão Alexsander':'Versão da diretoria')+' de '+mesLbl(D.ref)+' gravada.')}
   catch(e){res={error:e.message};if(!silencioso)alert('Erro ao gerar: '+e.message)}finally{ALEX_ON=on0;EV=ev0;b.disabled=false;b.textContent=bt;render()}return res}
@@ -1506,9 +1522,11 @@ function aplicaManual(){
 // D.lanc: [OI, MES, WBS, FORNECEDOR/PESSOA, DOC, DETALHE, VALOR, ND]
 function abreLanc(k,m){if(!D.lanc)return;const ois=sel();const todas=SEL==='CONSOLIDADO'&&consTodas();
   const okW=w=>k==='PENDENTE'?w==='PENDENTE':(w===k||String(w).startsWith(k+'.'));const okM=x=>m==='*'?x<=D.ref:x===m;
-  const L=D.lanc.filter(x=>ois.includes(x[0])&&okW(x[2])&&okM(x[1])&&!(todas&&x[7]));
-  let tot=0;D.custo.forEach(c=>{if(c.TIPO==='REAL'&&usa(c)&&okW(c.WBS)&&okM(c.MES))tot+=c.VALOR});
-  const sL=L.reduce((a,x)=>a+x[6],0),dif=tot-sL;
+  const parc=SEL==='CONSOLIDADO'&&!todas; // consolidado parcial: o 1053E sai, cada obra leva a ND que recebeu
+  const L=D.lanc.filter(x=>ois.includes(x[0])&&okW(x[2])&&okM(x[1])&&!(todas&&x[7])&&!(parc&&x[0]===D.oi_sh));
+  let tot=0,ovh=0,alx=0;D.custo.forEach(c=>{if(c.TIPO==='REAL'&&usa(c)&&okW(c.WBS)&&okM(c.MES)){tot+=c.VALOR;
+    if(c.ORIGEM==='% Overhead x receita incorrida')ovh+=c.VALOR;else if(String(c.ORIGEM).startsWith('Visão Alexsander'))alx+=c.VALOR}});
+  const sL=L.reduce((a,x)=>a+x[6],0),dif=tot-sL-ovh-alx;
   const g={};L.forEach(x=>{const n=x[7]?('ND Interna '+x[7]+' ('+(x[6]<0?'saída para as obras':'recebida do '+D.oi_sh)+')'):x[3];const o=g[n]||(g[n]={v:0,l:[]});o.v+=x[6];o.l.push(x)});
   const gs=Object.entries(g).sort((a,b)=>Math.abs(b[1].v)-Math.abs(a[1].v));
   const multi=ois.length>1,mm=m==='*'?'acumulado até '+mesLbl(D.ref):mesLbl(m);
@@ -1517,7 +1535,10 @@ function abreLanc(k,m){if(!D.lanc)return;const ois=sel();const todas=SEL==='CONS
   h+=`<tr class="t"><td>Total</td><td class="n">${L.length}</td><td class="n">${R(tot)}</td><td class="n">100%</td></tr>`;
   gs.forEach(([n,o],j)=>{h+=`<tr class="f" data-j="${j}"><td>▸ ${esc(n)}</td><td class="n">${o.l.length}</td><td class="n">${R(o.v)}</td><td class="n">${tot?P(o.v/tot):'–'}</td></tr>`;
     o.l.sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:Math.abs(b[6])-Math.abs(a[6])).forEach(x=>{h+=`<tr class="d" data-p="${j}" hidden><td colspan="2">${mesLbl(x[1])}${multi?' · '+x[0]:''} · ${esc(x[2])}${x[4]?' · '+esc(x[4]):''}${x[5]?' · '+esc(x[5]):''}</td><td class="n">${R(x[6])}</td><td></td></tr>`})});
-  if(Math.abs(dif)>=1)h+=`<tr class="f"><td>ND gerencial do ${D.oi_sh} (HH incorrido do mês, sem ND oficial)</td><td class="n">–</td><td class="n">${R(dif)}</td><td class="n">${tot?P(dif/tot):'–'}</td></tr>`;
+  const lx=(t,v)=>{if(Math.abs(v)>=1)h+=`<tr class="f"><td>${t}</td><td class="n">–</td><td class="n">${R(v)}</td><td class="n">${tot?P(v/tot):'–'}</td></tr>`};
+  lx('Overhead: % da premissa × receita incorrida (sem lançamento contábil)',ovh);
+  lx('Ajustes da Visão Alexsander (sem lançamento contábil)',alx);
+  lx(`ND gerencial do ${D.oi_sh} (HH incorrido do mês, sem ND oficial)`,dif);
   h+='</table></div>';
   let dl=document.getElementById('dlgLanc');if(!dl){dl=document.createElement('dialog');dl.id='dlgLanc';document.body.appendChild(dl)}
   dl.innerHTML=h;dl.querySelector('.x').onclick=()=>dl.close();
