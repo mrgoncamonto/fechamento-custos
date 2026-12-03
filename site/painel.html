@@ -89,6 +89,10 @@ main{max-width:1240px;margin:0 auto;padding:8px 24px 48px}
 .card .hint{color:var(--muted);font-size:13px;margin:4px 0 18px;max-width:72ch}
 .chart{position:relative;height:280px}
 .chart.tall{height:360px}
+.avchk{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px;margin:4px 0 10px}
+.avchk label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.aesel{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--text)}
+.chart.tall{height:360px}
 .tbl-wrap{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13px}
 th,td{padding:7px 10px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
@@ -411,6 +415,7 @@ table.hist th.inc{border-right:1px solid var(--rule)}
   <button class="tab" role="tab" data-pg="rec" aria-selected="false">Receita</button>
   <button class="tab" role="tab" data-pg="cen" aria-selected="false">Estudo de Cenários</button>
   <button class="tab" role="tab" data-pg="cur" aria-selected="false">Curvas e análises</button>
+  <button class="tab" role="tab" data-pg="avf" aria-selected="false">Avanço Físico</button>
   <button class="tab" role="tab" data-pg="hist" aria-selected="false">Histograma</button>
   <button class="tab" role="tab" data-pg="fc" aria-selected="false">Fluxo de Caixa</button>
   <button class="tab" role="tab" data-pg="proj" id="tabP" aria-selected="false">Projeções</button>
@@ -530,10 +535,18 @@ table.hist th.inc{border-right:1px solid var(--rule)}
     </div>
   </div>
 
-  <div class="card" data-tela="cur">
-    <h2>Avanço físico × custo</h2>
+  <div class="card" data-tela="avf">
+    <h2>Avanço físico × receita × custo</h2>
     <p class="hint">Custo andando mais rápido que o avanço físico indica risco de estouro.</p>
-    <div class="chart" id="avWrap"><canvas id="cAv"></canvas></div>
+    <div class="avchk" id="avChk"></div>
+    <div class="chart tall" id="avWrap"><canvas id="cAv"></canvas></div>
+  </div>
+  <div class="card" data-tela="avf">
+    <h2>Avanço por equipe × HH</h2>
+    <p class="hint" id="aeHint"></p>
+    <div class="avchk"><label>Equipe&nbsp;<select id="aeSel" class="aesel"></select></label><span id="aeChk" style="display:contents"></span></div>
+    <div class="chart tall" id="aeWrap"><canvas id="cAe"></canvas></div>
+    <div class="tbl-wrap"><table id="tAe"></table></div>
   </div>
 
   <div class="card" id="cardRat" data-tela="cur">
@@ -861,26 +874,74 @@ function hh(){
     options:{scales:{y:{ticks:{callback:v=>'R$ '+fmt.format(v)}}},plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': R$ '+(c.raw==null?'–':fmt2.format(c.raw))}}}}});
 }
 
+let AV_ON=(()=>{try{return Object.assign({fis:true,rec:true,cus:true},JSON.parse(localStorage.getItem('painelAvOn')||'{}'))}catch(e){return {fis:true,rec:true,cus:true}}})();
+function avChecks(el,itens,on,key,cb){el.innerHTML=itens.map(([k,t,cor])=>`<label><input type="checkbox" data-k="${k}" ${on[k]?'checked':''}><i style="display:inline-block;width:14px;height:3px;border-radius:2px;background:${cor}"></i>${t}</label>`).join('');
+  el.querySelectorAll('input').forEach(i=>i.onchange=()=>{on[i.dataset.k]=i.checked;try{localStorage.setItem(key,JSON.stringify(on))}catch(e){}cb()})}
 function avanco(){
-  const w=document.getElementById('avWrap');
-  w.closest('.card').style.display=(SEL==='CONSOLIDADO'||SEL===D.oi_sh)?'none':'';
-  if(SEL==='CONSOLIDADO'||SEL===D.oi_sh){w.innerHTML='<div class="empty">Escolha uma OI de contrato para ver a curva de avanço.</div>';return}
-  const av=D.avanco.filter(a=>a.OI===SEL);
-  if(!av.length){w.innerHTML='<div class="empty">Sem curva de avanço para '+SEL+'. Preencha a aba AVANCO_FISICO da BASE e rode o motor.</div>';return}
+  const w=document.getElementById('avWrap');const card=w.closest('.card');
+  const cons=SEL==='CONSOLIDADO',obras=(cons?sel():[SEL]).filter(o=>o!==D.oi_sh);
+  const hint=card.querySelector('.hint');
+  if(SEL===D.oi_sh){hint.textContent='';w.innerHTML='<div class="empty">O '+D.oi_sh+' não tem contrato nem avanço físico próprio. Escolha uma obra ou o Consolidado.</div>';document.getElementById('avChk').innerHTML='';return}
+  hint.textContent='% acumulado de cada curva sobre o seu total no término: receita ÷ receita total (incorrida + projetada), custo ÷ custo total (incorrido + projetado), avanço físico pela curva do Planejamento'+(cons?' (obras marcadas, ponderado pelo preço global de cada contrato)':'')+'. Linha cheia = realizado; tracejada = projetado.';
+  avChecks(document.getElementById('avChk'),[['fis','Avanço físico',css('--s3')],['rec','Receita',css('--s2')],['cus','Custo',css('--s1')]],AV_ON,'painelAvOn',avanco);
+  const comAv=obras.filter(o=>D.avanco.some(a=>a.OI===o));
   if(!w.querySelector('canvas')){w.innerHTML='<canvas id="cAv"></canvas>'}
-  const r=res();const ms=[...new Set([...av.map(a=>a.MES),...meses()])].sort();
-  const g=(m,k)=>{const x=av.find(v=>v.MES===m);if(!x||x[k]==null)return null;return x[k]>1.5?x[k]:x[k]*100};
-  const cm={};D.custo.forEach(c=>{if(c.OI===SEL)cm[c.MES]=(cm[c.MES]||0)+c.VALOR});
+  const r=res();const ms=[...new Set([...D.avanco.filter(a=>obras.includes(a.OI)).map(a=>a.MES),...meses()])].sort();
+  const pg=o=>{const x=(D.resumo||[]).find(z=>z.OI===o);return x&&x.RECEITA_CONTRATO||0};const pt=comAv.reduce((a,o)=>a+pg(o),0)||1;
+  const serie=(o,k)=>{const av=D.avanco.filter(a=>a.OI===o).sort((a,b)=>a.MES<b.MES?-1:1);let last=null;const out={};ms.forEach(m=>{const x=av.find(v=>v.MES===m);if(x&&x[k]!=null)last=x[k]>1.5?x[k]/100:x[k];out[m]=last});return out};
+  const comb=k=>{const S=comAv.map(o=>[o,serie(o,k)]);return ms.map(m=>{let v=0,ok=false;S.forEach(([o,s])=>{if(s[m]!=null){v+=s[m]*pg(o);ok=true}});return ok?v/pt*100:null})};
+  const gR=comb('PCT_REAL_ACUM'),gP=comb('PCT_PREVISTO_ACUM');const iR=ms.indexOf(D.ref);
+  const real=ms.map((m,i)=>m<=D.ref?gR[i]:null),prev=ms.map((m,i)=>m>D.ref?gP[i]:(m===D.ref?gR[i]:null));
+  const cm={};(CUS1||D.custo).forEach(c=>{if(usa(c)&&(cons||c.OI===SEL))cm[c.MES]=(cm[c.MES]||0)+c.VALOR});
   let a=0;const acc=ms.map(m=>{a+=cm[m]||0;return r.CUSTO_EAC?a/r.CUSTO_EAC*100:null});
-  const pc=ms.map((m,i)=>m<=D.ref?acc[i]:null),pp=ms.map((m,i)=>m>=D.ref?acc[i]:null);
-  const realRef=g(D.ref,'PCT_REAL_ACUM');
-
-  mk('cAv',{type:'line',data:{labels:ms.map(mesLbl),datasets:[
-    {label:'% avanço real',data:ms.map(m=>g(m,'PCT_REAL_ACUM')),borderColor:css('--s3'),borderWidth:2,pointRadius:0},
-    {label:'% avanço previsto',ponte:g(D.ref,'PCT_PREVISTO_ACUM')==null?ms.indexOf(D.ref):undefined,data:ms.map(m=>m===D.ref&&g(m,'PCT_PREVISTO_ACUM')==null?realRef:g(m,'PCT_PREVISTO_ACUM')),borderColor:css('--s3'),borderWidth:2,borderDash:[5,4],pointRadius:0},
-    {label:'% do custo total já gasto',data:pc,borderColor:css('--s1'),borderWidth:2,pointRadius:0},
-    {label:'% do custo total (projetado)',ponte:ms.indexOf(D.ref),data:pp,borderColor:css('--s1'),borderWidth:2,borderDash:[5,4],pointRadius:0}]},
+  const rm={};(REC0||D.receita).forEach(x=>{if(obras.includes(x.OI)&&x.TIPO!=='Eventual')rm[x.MES]=(rm[x.MES]||0)+x.VALOR});
+  const rt=Object.values(rm).reduce((s,v)=>s+v,0);let b=0;const accR=ms.map(m=>{b+=rm[m]||0;return rt?b/rt*100:null});
+  const sp=(arr,pas)=>ms.map((m,i)=>(pas?m<=D.ref:m>=D.ref)?arr[i]:null);
+  const ds=[];
+  if(AV_ON.fis&&comAv.length)ds.push({label:'Avanço físico (real)',data:real,borderColor:css('--s3'),borderWidth:2.5,pointRadius:0},{label:'Avanço físico (previsto)',ponte:iR,data:prev,borderColor:css('--s3'),borderWidth:2.5,borderDash:[5,4],pointRadius:0});
+  if(AV_ON.rec)ds.push({label:'Receita (incorrida)',data:sp(accR,true),borderColor:css('--s2'),borderWidth:2,pointRadius:0},{label:'Receita (projetada)',ponte:iR,data:sp(accR,false),borderColor:css('--s2'),borderWidth:2,borderDash:[5,4],pointRadius:0});
+  if(AV_ON.cus)ds.push({label:'Custo (incorrido)',data:sp(acc,true),borderColor:css('--s1'),borderWidth:2,pointRadius:0},{label:'Custo (projetado)',ponte:iR,data:sp(acc,false),borderColor:css('--s1'),borderWidth:2,borderDash:[5,4],pointRadius:0});
+  mk('cAv',{type:'line',data:{labels:ms.map(mesLbl),datasets:ds},
     options:{spanGaps:true,scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%'}}},plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.raw==null?'–':c.raw.toFixed(1).replace('.',',')+'%')}}}}});
+}
+// Avanço por equipe × HH: HH previsto (histograma) × HH consumido (incorrido), por equipe. HH da equipe = HH do mês da OI × participação da equipe nas pessoas-mês (histograma no previsto; FOPAG/PJ no incorrido).
+let AE_EQ=(()=>{try{return localStorage.getItem('painelAeEq')||''}catch(e){return ''}})();
+let AE_ON=(()=>{try{return Object.assign({prev:true,inc:true,fis:true},JSON.parse(localStorage.getItem('painelAeOn')||'{}'))}catch(e){return {prev:true,inc:true,fis:true}}})();
+function aeDados(){const os=SEL==='CONSOLIDADO'?sel().filter(o=>o!==D.oi_sh):[SEL];const HP={},HR={};
+  const tot=(arr,o,m)=>arr.reduce((s,x)=>x.OI===o&&x.MES===m?s+(+x.FTE||0):s,0);
+  const hhP={},hhR={};D.hh.forEach(h=>{if(!os.includes(h.OI))return;const k=h.OI+'|'+h.MES;if(h.HH_HISTOGRAMA!=null)hhP[k]=h.HH_HISTOGRAMA;if(h.TIPO==='REAL'&&h.MES<=D.ref)hhR[k]=(hhR[k]||0)+(+h.HH||0)});
+  const fP={},fR={};(D.hist||[]).forEach(x=>{if(!os.includes(x.OI))return;const k=x.OI+'|'+x.MES;fP[k]=(fP[k]||0)+(+x.FTE||0)});
+  (D.hist_real||[]).forEach(x=>{if(!os.includes(x.OI)||x.MES>D.ref)return;const k=x.OI+'|'+x.MES;fR[k]=(fR[k]||0)+(+x.FTE||0)});
+  const eqs=new Set();
+  (D.hist||[]).forEach(x=>{if(!os.includes(x.OI))return;eqs.add(x.EQUIPE);const k=x.OI+'|'+x.MES;if(!fP[k]||hhP[k]==null)return;const v=hhP[k]*(+x.FTE||0)/fP[k];
+    [x.EQUIPE,'*'].forEach(e=>{const o=HP[e]||(HP[e]={});o[x.MES]=(o[x.MES]||0)+v})});
+  (D.hist_real||[]).forEach(x=>{if(!os.includes(x.OI)||x.MES>D.ref)return;eqs.add(x.EQUIPE);const k=x.OI+'|'+x.MES;if(!fR[k]||!hhR[k])return;const v=hhR[k]*(+x.FTE||0)/fR[k];
+    [x.EQUIPE,'*'].forEach(e=>{const o=HR[e]||(HR[e]={});o[x.MES]=(o[x.MES]||0)+v})});
+  return {eqs:[...eqs].filter(Boolean).sort(),HP,HR}}
+function avEquipe(){const w=document.getElementById('aeWrap'),sl=document.getElementById('aeSel');
+  const {eqs,HP,HR}=aeDados();
+  if(!eqs.length){w.innerHTML='<div class="empty">Sem histograma para esta visão.</div>';sl.innerHTML='';document.getElementById('tAe').innerHTML='';return}
+  if(AE_EQ&&AE_EQ!=='*'&&!eqs.includes(AE_EQ))AE_EQ='';const eq=AE_EQ||'*';
+  sl.innerHTML='<option value="*">Todas as equipes</option>'+eqs.map(e=>`<option value="${esc(e)}"${e===eq?' selected':''}>${esc(e)}</option>`).join('');
+  sl.onchange=()=>{AE_EQ=sl.value;try{localStorage.setItem('painelAeEq',AE_EQ)}catch(e){}avEquipe()};
+  avChecks(document.getElementById('aeChk'),[['prev','HH previsto no histograma',css('--s7')],['inc','HH consumido',css('--s2')],['fis','Avanço físico da equipe',css('--s3')]],AE_ON,'painelAeOn',avEquipe);
+  const Pm=HP[eq]||{},Rr=HR[eq]||{};const ms=[...new Set([...Object.keys(Pm),...Object.keys(Rr)])].sort();
+  const totP=ms.reduce((s,m)=>s+(Pm[m]||0),0);
+  document.getElementById('aeHint').textContent='% acumulado sobre o HH total previsto no histograma da equipe ('+R(totP)+' h, do início ao fim). HH da equipe = HH do mês da OI × participação da equipe nas pessoas-mês (histograma no previsto; FOPAG e notas de PJ no consumido). A curva de avanço físico por equipe entra quando os dados forem enviados.';
+  if(!w.querySelector('canvas'))w.innerHTML='<canvas id="cAe"></canvas>';
+  let a=0,b=0;const accP=ms.map(m=>{a+=Pm[m]||0;return totP?a/totP*100:null}),accR=ms.map(m=>{if(m>D.ref)return null;b+=Rr[m]||0;return totP?b/totP*100:null});
+  const ds=[];if(AE_ON.prev)ds.push({label:'HH previsto no histograma',data:accP,borderColor:css('--s7'),borderWidth:2,borderDash:[5,4],pointRadius:0,hh:ms.map(m=>Pm[m]||0)});
+  if(AE_ON.inc)ds.push({label:'HH consumido',data:accR,borderColor:css('--s2'),borderWidth:2.5,pointRadius:0,hh:ms.map(m=>m<=D.ref?(Rr[m]||0):null)});
+  if(AE_ON.fis)ds.push({label:'Avanço físico da equipe (aguardando dados)',data:ms.map(()=>null),borderColor:css('--s3'),borderWidth:2,pointRadius:0});
+  mk('cAe',{type:'line',data:{labels:ms.map(mesLbl),datasets:ds},options:{spanGaps:false,scales:{y:{min:0,suggestedMax:100,ticks:{callback:v=>v+'%'}}},
+    plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.raw==null?'–':c.raw.toFixed(1).replace('.',',')+'%'+(c.dataset.hh&&c.dataset.hh[c.dataIndex]!=null?' ('+R(c.dataset.hh[c.dataIndex])+' h no mês)':''))}}}}});
+  const pAte=ms.filter(m=>m<=D.ref).reduce((s,m)=>s+(Pm[m]||0),0),rAte=ms.filter(m=>m<=D.ref).reduce((s,m)=>s+(Rr[m]||0),0),pDep=totP-pAte;
+  document.getElementById('tAe').innerHTML=`<thead><tr><th>${eq==='*'?'Todas as equipes':esc(eq)}</th><th class="n">HH</th><th class="n">% do total previsto</th></tr></thead><tbody>
+   <tr><td>Previsto no histograma até ${mesLbl(D.ref)}</td><td class="n">${R(pAte)}</td><td class="n">${P(totP?pAte/totP:null)}</td></tr>
+   <tr><td>Consumido até ${mesLbl(D.ref)}</td><td class="n">${R(rAte)}</td><td class="n">${P(totP?rAte/totP:null)}</td></tr>
+   <tr><td>Consumido − previsto até ${mesLbl(D.ref)}</td><td class="n">${R(rAte-pAte)}</td><td class="n">${P(totP?(rAte-pAte)/totP:null)}</td></tr>
+   <tr><td>Previsto no histograma depois de ${mesLbl(D.ref)}</td><td class="n">${R(pDep)}</td><td class="n">${P(totP?pDep/totP:null)}</td></tr>
+   <tr class="st"><td>Total previsto no histograma</td><td class="n">${R(totP)}</td><td class="n">100,0%</td></tr></tbody>`;
 }
 
 function rubricas(){
@@ -1045,7 +1106,7 @@ function bolPath(pts){const P=[];let q=null;for(let i=0;i<pts.length;i++){const 
   return P}
 const pluginBol={id:'bolinha',afterDatasetsDraw(ch){if(BOL.off)return;const c=ch.ctx;
   const f=((performance.now()-BOL.t0)%(BOL.dur+BOL.pausa))/BOL.dur;if(f>1)return;
-  const L=[];ch.data.datasets.forEach((d,di)=>{const t=d.type||ch.config.type;if(t!=='line'||!ch.isDatasetVisible(di)||d.semBolinha||/meta|média/i.test(d.label||''))return;
+  const L=[];ch.data.datasets.forEach((d,di)=>{const t=d.type||ch.config.type;if(t!=='line'||!ch.isDatasetVisible(di)||d.semBolinha||(!d.comBolinha&&/meta|média/i.test(d.label||'')))return;
     const P=bolPath(ch.getDatasetMeta(di).data);if(P.filter(Boolean).length<3)return;L.push([d,P])});if(!L.length)return;
   let x0=Infinity,x1=-Infinity;L.forEach(([,P])=>P.forEach(p=>{if(p){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x)}}));const x=x0+f*(x1-x0);
   L.forEach(([d,P])=>{let y=null,ini=Infinity,fim=-Infinity;P.forEach(p=>{if(p){ini=Math.min(ini,p.x);fim=Math.max(fim,p.x)}});
@@ -1073,7 +1134,7 @@ function render(){
   document.getElementById('evVal').textContent=ev?'('+M(ev)+')':'(nenhuma nesta visão)';
   ck.onchange=()=>{EV=ck.checked;try{localStorage.setItem('painelEngEV',EV?'1':'0')}catch(e){};render()};
   filtros();kpis();compOIs();
-  if(PG==='cen')cenarios();if(PG==='rec')recComp();if(PG==='cur'){mensal();hh();avanco();rateio()}if(PG==='cen')origem();if(PG==='radar')radar();if(PG==='hist')histograma();if(PG==='proj')telaProj();if(PG==='calc')calcMargem();
+  if(PG==='cen')cenarios();if(PG==='rec')recComp();if(PG==='cur'){mensal();hh();rateio()}if(PG==='avf'){avanco();avEquipe()}if(PG==='cen')origem();if(PG==='radar')radar();if(PG==='hist')histograma();if(PG==='proj')telaProj();if(PG==='calc')calcMargem();
   ['tRecC','tOrig','tRat','tPvR'].forEach(totTopo);
   document.getElementById('avisos').innerHTML=D.avisos.length?D.avisos.map(a=>'<li>'+a+'</li>').join(''):'<li>Sem avisos.</li>';
   document.getElementById('avCnt').textContent=D.avisos.length;
@@ -1262,7 +1323,7 @@ function histograma(){
   const MTo=(D.hist_meta||[]).filter(x=>sel().includes(x.OI));
   if(HIST_MODO==='fun'){const {ms:fm,T:ft}=histFun(box);
     mk('cHist',{type:'bar',data:{labels:fm.map(mesLbl),datasets:[
-      {type:'line',label:'Meta (orçamento)',data:ft.m,borderColor:css('--s3'),backgroundColor:css('--s3'),borderDash:[6,4],order:0},
+      {type:'line',label:'Meta (orçamento)',comBolinha:true,data:ft.m,borderColor:css('--s3'),backgroundColor:css('--s3'),borderDash:[6,4],order:0},
       {type:'line',label:'Previsto no histograma',data:ft.p,borderColor:css('--s2'),backgroundColor:css('--s2'),order:0},
       {label:'Incorrido (FOPAG + PJ)',data:fm.map((m,i)=>m<=D.ref?ft.r[i]:null),backgroundColor:css('--s1'),order:1}]},
       options:{scales:{y:{ticks:{callback:v=>fmt.format(v)}}},plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.raw==null?'':String(Math.round(c.raw*10)/10).replace('.',','))+' pessoas'}}}}});
@@ -1290,7 +1351,7 @@ function histograma(){
   box.querySelectorAll('td.tog').forEach(td=>td.onclick=()=>{const e=td.parentElement.dataset.e;HIST_ABERTO.has(e)?HIST_ABERTO.delete(e):HIST_ABERTO.add(e);histograma()});
   // gráfico: previsto (linha) × incorrido (barras), em pessoas por mês
   mk('cHist',{type:'bar',data:{labels:ms.map(mesLbl),datasets:[
-    ...(MTo.length?[{type:'line',label:'Meta (orçamento)',data:ms.map(m=>MTo.filter(x=>x.MES===m).reduce((a,x)=>a+x.FTE,0)),borderColor:css('--s3'),backgroundColor:css('--s3'),borderDash:[6,4],order:0}]:[]),
+    ...(MTo.length?[{type:'line',label:'Meta (orçamento)',comBolinha:true,data:ms.map(m=>MTo.filter(x=>x.MES===m).reduce((a,x)=>a+x.FTE,0)),borderColor:css('--s3'),backgroundColor:css('--s3'),borderDash:[6,4],order:0}]:[]),
     {type:'line',label:'Previsto no histograma',data:TP,borderColor:css('--s2'),backgroundColor:css('--s2'),order:0},
     {label:'Incorrido (FOPAG + PJ)',data:ms.map((m,i)=>pas(m)?TR[i]:null),backgroundColor:css('--s1'),order:1}]},
     options:{scales:{y:{ticks:{callback:v=>fmt.format(v)}}},plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+fq(c.raw)+' pessoas'}}}}});
