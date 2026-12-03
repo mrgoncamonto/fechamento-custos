@@ -160,13 +160,14 @@ r=fw.run('${ref}');json.dumps(r)`);
   finally{$('bProc').disabled=false}};
 $('bPub').onclick=async()=>{if(!RES)return;$('bPub').disabled=true;msg('mPub','Publicando…','ok');
   try{const d=RES.dados,ref=d.ref;
-    const adm=Object.assign({},d,{modo:'admin'}),lei=Object.assign({},d,{avisos:[],diverg:[],modo:'leitura'});['hv','grade','hv_meses','cfg0','lanc','nd_base'].forEach(k=>delete lei[k]);
-    await ST.publicar([{ref,perfil:'admin',dados:adm},{ref,perfil:'leitura',dados:lei}]);
+    // só a linha admin: a diretoria e o Alexsander recebem a versão calculada (premissas e projeções do site) quando o painel abrir
+    const adm=Object.assign({},d,{modo:'admin'});
+    await ST.publicar([{ref,perfil:'admin',dados:adm}]);try{localStorage.setItem('pe_espelhar',ref)}catch(e){}
     for(const h of RES.hist)await ST.put('historico/'+h.name,h.bytes);
     // extrato vira a base do próximo fechamento; os anteriores vão para fechado_antigos
     for(const f of ARQS.fechado)if(f.name!==RES.extrato.name){await ST.put('fechado_antigos/'+f.name,await ST.get('fechado/'+f.name));await ST.del('fechado/'+f.name)}
     await ST.put('fechado/'+RES.extrato.name,RES.extrato.bytes);
-    await listar();msg('mPub','Fechamento '+ref+' publicado. Abra o painel para conferir.','ok')}
+    await listar();msg('mPub','Fechamento '+ref+' publicado. Abra o painel: ao abrir, ele atualiza sozinho a diretoria e o Alexsander.','ok')}
   catch(e){msg('mPub','Não foi possível publicar: '+(e.message||e),'err')}finally{$('bPub').disabled=false}};
 init().catch(e=>msg('m0','Erro: '+(e.message||e),'err'));
 })();

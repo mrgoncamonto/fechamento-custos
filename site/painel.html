@@ -1433,9 +1433,9 @@ function alexBarra(){const b=document.getElementById('alexBtn'),n=document.getEl
 // Gera a versão do Alexsander e grava à parte (perfil 'alexsander'): ele só lê essa linha (RLS), sem os números reais.
 // Grava uma versão já calculada (premissas, projeções e itens do site aplicados) para um perfil sem acesso ao 0-CONFIG.
 // 'alexsander' = com os ajustes da Visão Alexsander; 'leitura' = números reais, iguais aos do admin (diretoria).
-async function gerarVisao(perfil){const st=window.__alexStore;if(!st)return;const ax=perfil==='alexsander';
-  if(!confirm((ax?'Gerar a visão Alexsander':'Publicar para a diretoria (logins de leitura)')+' do fechamento '+mesLbl(D.ref)+' com as premissas e projeções atuais do site?'))return;
-  const b=document.getElementById(ax?'alexGen':'leiGen'),bt=b.textContent;b.disabled=true;b.textContent='Gerando…';
+async function gerarVisao(perfil,silencioso){const st=window.__alexStore;if(!st)return {error:'sem acesso'};const ax=perfil==='alexsander';
+  if(!silencioso&&!confirm((ax?'Gerar a visão Alexsander':'Publicar para a diretoria (logins de leitura)')+' do fechamento '+mesLbl(D.ref)+' com as premissas e projeções atuais do site?'))return {error:'cancelado'};
+  const b=document.getElementById(ax?'alexGen':'leiGen')||{},bt=b.textContent;b.disabled=true;b.textContent='Gerando…';let res={error:null};
   const on0=ALEX_ON,ev0=EV;try{ALEX_ON=ax;EV=false;aplicaManual();
     const g=new Map();CUS1.forEach(c=>{const k=[c.OI,c.MES,c.WBS,c.TIPO,c.RATEIO?1:0].join('|');let o=g.get(k);if(!o){o={OI:c.OI,MES:c.MES,WBS:c.WBS,TIPO:c.TIPO,RATEIO:!!c.RATEIO,VALOR:0,_o:null,_m:-1};g.set(k,o)}
       o.VALOR+=c.VALOR;const a=String(c.ORIGEM||'').startsWith('Visão Alexsander');if(!a&&Math.abs(c.VALOR)>o._m){o._m=Math.abs(c.VALOR);o._o=c.ORIGEM}});
@@ -1444,9 +1444,11 @@ async function gerarVisao(perfil){const st=window.__alexStore;if(!st)return;cons
       evol:ax?D.resumo.filter(r=>r.OI!=='CONSOLIDADO').map(r=>({OI:r.OI,MARGEM_EAC:r.MARGEM_EAC,MARGEM_PROVAVEL:r.MARGEM_PROVAVEL,MARGEM_PESSIMISTA:r.MARGEM_PESSIMISTA,MARGEM_OTIMISTA:r.MARGEM_OTIMISTA,MARGEM_META:r.MARGEM_META,REF:D.ref})):D.evol});
     if(ax)X.visao_fixa='alex_gerada';else delete X.visao_fixa;
     ['hv','grade','hv_meses','cfg0','lanc','nd_base','cfg_site','cfg_info','proj_manual','comp0','__alexB','__fimP'].concat(ax?['alex']:[]).forEach(k=>delete X[k]);
-    const {error}=await st.save(D.ref,JSON.parse(JSON.stringify(X)),perfil);
-    alert(error?'Não gravou: '+(error.message||error):(ax?'Visão Alexsander':'Versão da diretoria')+' de '+mesLbl(D.ref)+' gravada.')}
-  catch(e){alert('Erro ao gerar: '+e.message)}finally{ALEX_ON=on0;EV=ev0;b.disabled=false;b.textContent=bt;render()}}
+    const {error}=await st.save(D.ref,JSON.parse(JSON.stringify(X)),perfil);res={error};if(!silencioso)alert(error?'Não gravou: '+(error.message||error):(ax?'Visão Alexsander':'Versão da diretoria')+' de '+mesLbl(D.ref)+' gravada.')}
+  catch(e){res={error:e.message};if(!silencioso)alert('Erro ao gerar: '+e.message)}finally{ALEX_ON=on0;EV=ev0;b.disabled=false;b.textContent=bt;render()}return res}
+// Espelha o que o admin vê para a diretoria (leitura) e para o Alexsander: roda ao clicar Salvar (não no rascunho) e ao abrir o painel depois de um fechamento novo.
+async function espelhar(){if(!window.__alexStore)return null;const er=[];for(const p of ['leitura','alexsander']){const r=await gerarVisao(p,true);if(r&&r.error)er.push((p==='leitura'?'diretoria':'Alexsander')+': '+(r.error.message||r.error))}
+  if(!er.length){CFG_PUB=new Date().toISOString();try{localStorage.setItem('painelEspelho',CFG_PUB)}catch(e){}}return er}
 const alexGerar=()=>gerarVisao('alexsander');
 function alexSet(v){if(ALEX_FIXA)return;ALEX_ON=v;try{sessionStorage.setItem('painelAlex',v?'1':'0')}catch(e){};render()}
 function aplicaManual(){
@@ -1722,7 +1724,9 @@ function mergeCfg(c,b){if(!b)return c;if(!c)return clone(b);
   Object.entries(ks).forEach(([s,k])=>{c[s]=Array.isArray(c[s])?c[s]:[];const tem=new Set(c[s].map(x=>x[k]));(b[s]||[]).forEach(x=>{if(!tem.has(x[k])){c[s].push(clone(x));c._novos.push(s+': '+x[k])}})});
   ['feriados','reajustes','itens'].forEach(s=>{if(!Array.isArray(c[s]))c[s]=clone(b[s]||[])});c.cal_ajuste=c.cal_ajuste||{};c.rubricas=c.rubricas||{};
   const bp=Object.fromEntries((b.premissas||[]).map(p=>[p.k,p]));c.premissas.forEach(p=>{const q=bp[p.k];if(q){p.d=q.d;p.g=q.g;p.uso=q.uso;p.un=q.un}});return c}
-let CFG=null,CFG_SUJO=false,CFG_INFO=D.cfg_info||null;
+let CFG=null,CFG_SUJO=false,CFG_INFO=D.cfg_info||null,CFG_PUB=(()=>{try{return localStorage.getItem('painelEspelho')||null}catch(e){return null}})();
+// rascunho = salvo depois da última publicação para diretoria/Alexsander (ou nunca publicado deste navegador)
+let CFG_RASC=!!(CFG_INFO&&CFG_INFO.em&&(!CFG_PUB||CFG_INFO.em>CFG_PUB));
 if(D.cfg0&&D.hv){let s=D.cfg_site||null;if(!s&&CFGST.local){try{s=JSON.parse(localStorage.getItem('painelCfg')||'null')}catch(e){}}CFG=mergeCfg(s?clone(s):null,D.cfg0)}
 let ENGR=null;
 window.addEventListener('beforeunload',e=>{if(CFG_SUJO){e.preventDefault();e.returnValue=''}});
@@ -1746,10 +1750,15 @@ function barraCfg(){const b=document.getElementById('projBar');if(!b||!CFG)retur
   let tot=Object.entries(d).filter(([o])=>o!==D.oi_sh).reduce((s,[,v])=>s+v,0);if(Math.abs(tot)<0.5)tot=0;
   b.innerHTML=`<span class="${CFG_SUJO?'neg':''}">${CFG_SUJO?'● Alterações não salvas':(CFG_INFO?'Salvo '+(CFG_INFO.por?'por '+esc(CFG_INFO.por)+' ':'')+(CFG_INFO.em?'em '+new Date(CFG_INFO.em).toLocaleString('pt-BR'):''):(D.cfg_site?'Configuração salva':'Configuração inicial copiada do motor (ainda não salva)'))}</span>
    <span class="muted">Projetado do site − motor: <b>${tot>=0?'+':''}${R(tot)}</b> nas obras</span><span class="sp"></span>
-   <button class="btnx" id="cfgDesc"${CFG_SUJO?'':' disabled'}>Descartar</button> <button class="btnx pri" id="cfgSalvar"${CFG_SUJO?'':' disabled'}>Salvar</button>`;
-  document.getElementById('cfgSalvar').onclick=async()=>{const bt=document.getElementById('cfgSalvar');bt.disabled=true;bt.textContent='Salvando…';const c=clone(CFG);delete c._novos;
-    const r=await CFGST.save(c);if(r.error){bt.disabled=false;bt.textContent='Salvar';return alert('Não salvou: '+(r.error.message||r.error))}
-    CFG_SUJO=false;CFG_INFO={em:r.em||new Date().toISOString(),por:r.por||''};D.cfg_site=c;barraCfg()};
+   <button class="btnx" id="cfgDesc"${CFG_SUJO?'':' disabled'}>Descartar</button> <button class="btnx" id="cfgRasc"${CFG_SUJO?'':' disabled'} title="Grava só para você. A diretoria e o Alexsander continuam vendo a última versão salva.">Salvar como rascunho</button> <button class="btnx pri" id="cfgSalvar" title="Grava e atualiza na hora o que a diretoria e o Alexsander veem">Salvar</button>`;
+  b.insertAdjacentHTML('beforeend',CFG_RASC?'<div class="neg" style="flex-basis:100%;font-size:12px">Rascunho: a diretoria e o Alexsander ainda não veem estas alterações. Clique em Salvar para publicar.</div>':'');
+  const salvar=async pub=>{const bt=document.getElementById(pub?'cfgSalvar':'cfgRasc');bt.disabled=true;bt.textContent='Salvando…';
+    if(CFG_SUJO){const c=clone(CFG);delete c._novos;const r=await CFGST.save(c);if(r.error){bt.disabled=false;bt.textContent=pub?'Salvar':'Salvar como rascunho';return alert('Não salvou: '+(r.error.message||r.error))}
+      CFG_SUJO=false;CFG_INFO={em:r.em||new Date().toISOString(),por:r.por||''};D.cfg_site=c}
+    if(!pub){CFG_RASC=true;return barraCfg()}
+    bt.textContent='Atualizando diretoria…';const er=await espelhar();CFG_RASC=!!(er&&er.length);barraCfg();
+    if(er&&er.length)alert('Salvou, mas não atualizou: '+er.join(' · ')+'. Clique em Salvar de novo.')};
+  document.getElementById('cfgSalvar').onclick=()=>salvar(true);document.getElementById('cfgRasc').onclick=()=>salvar(false);
   document.getElementById('cfgDesc').onclick=()=>{if(!confirm('Descartar as alterações desde o último salvamento?'))return;CFG=mergeCfg(D.cfg_site?clone(D.cfg_site):null,D.cfg0);CFG_SUJO=false;render()}}
 function telaProj(){
   const box=document.getElementById('projBox');
@@ -2012,7 +2021,11 @@ function exportarExcel(){const VIS=o=>D.ois.includes(o);
 }
 document.getElementById('btnXls').onclick=exportarExcel;
 if(!ADMIN){['tabP','tabC'].forEach(i=>{const t=document.getElementById(i);if(t)t.style.display='none'})}
-(async()=>{if(STORE.local&&ADMIN){try{PMAN=await STORE.load()}catch(e){}}pagina()})();
+(async()=>{if(STORE.local&&ADMIN){try{PMAN=await STORE.load()}catch(e){}}pagina();
+  // fechamento novo publicado (Processar ou Carregar): espelha sozinho para diretoria e Alexsander na primeira abertura do admin
+  let fl=null;try{fl=localStorage.getItem('pe_espelhar')}catch(e){}
+  if(ADMIN&&fl&&window.__alexStore&&fl===D.ref){const er=await espelhar();try{if(!er||!er.length)localStorage.removeItem('pe_espelhar')}catch(e){}
+    alert(er&&er.length?'Não atualizou a diretoria/Alexsander: '+er.join(' · '):'Fechamento '+mesLbl(D.ref)+' publicado também para a diretoria e para o Alexsander.')}})();
 </script>
 </body>
 </html>
