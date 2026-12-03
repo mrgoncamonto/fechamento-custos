@@ -61,8 +61,9 @@ async function abrirPainel(){
   if(error||!per||!rows||!rows.length){carregando=false;$('vLogin').hidden=false;
     msg(per?'Nenhum fechamento publicado ainda.':'Seu e-mail não tem acesso a este painel. Fale com o Matheus (Custos).');await sb.auth.signOut();return}
   const ref=rows[0].ref,row=rows.find(r=>r.ref===ref&&r.perfil===per)||rows.find(r=>r.ref===ref);
-  const {data:pm}=await sb.from('painel_projecoes').select('oi,wbs,metodo,valor,n,ini,fim,obs,atualizado_por,atualizado_em');
-  row.dados.proj_manual=pm||[];
+  // a versão do Alexsander já vem calculada (projeções embutidas); ele não lê painel_projecoes (bloqueado também no banco, SQL 005)
+  if(row.perfil!=='alexsander'){const {data:pm}=await sb.from('painel_projecoes').select('oi,wbs,metodo,valor,n,ini,fim,obs,atualizado_por,atualizado_em');
+  row.dados.proj_manual=pm||[]}else row.dados.proj_manual=[];
   if(row.perfil==='admin'){ // premissas, tabelas e itens das projeções (uma linha só, ref 0-CONFIG)
     const {data:cf}=await sb.from('painel_dados').select('dados').eq('ref','0-CONFIG').eq('perfil','admin').maybeSingle();
     if(cf&&cf.dados&&cf.dados.cfg){row.dados.cfg_site=cf.dados.cfg;row.dados.cfg_info={em:cf.dados.em,por:cf.dados.por}}
@@ -75,7 +76,7 @@ async function abrirPainel(){
     del:async(oi,wbs)=>{const {error}=await sb.from('painel_projecoes').delete().eq('oi',oi).eq('wbs',wbs);return {error}}};
   let h=await (await fetch('painel.html',{cache:'no-cache'})).text();
   h=h.replace('/*__DATA__*/null',JSON.stringify(row.dados).replace(/<\/script/gi,'<\\/script'));
-  if(row.perfil!=='admin')h=h.replace('</head>','<style>#tabA,#tabP,#pgAvisos{display:none!important}</style></head>');
+  if(row.perfil!=='admin')h=h.replace('</head>','<style>#tabA,#tabP,#tabC,#pgAvisos,#alexGen{display:none!important}</style></head>');
   const email=session.user.email;
   document.open();document.write(h);document.close();
   const hd=document.querySelector('header');

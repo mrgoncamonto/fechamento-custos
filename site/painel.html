@@ -573,7 +573,7 @@ const D=/*__DATA__*/null;
 // para mostrar de novo, esvaziar OI_OCULTAS. O consolidado fica sempre "parcial": o 1053E sai e cada obra leva a ND que recebeu
 // (a parte do 1053E que vai para as obras ocultas não entra).
 const OI_OCULTAS=['OI1054E','OI1055E'];
-if(D&&Array.isArray(D.ois)){D.ois_todas=D.ois.slice();D.ois=D.ois.filter(o=>!OI_OCULTAS.includes(o));
+if(D&&Array.isArray(D.ois)){D.ois_todas=Array.isArray(D.ois_todas)?D.ois_todas:D.ois.slice();D.ois=D.ois.filter(o=>!OI_OCULTAS.includes(o));
   if(Array.isArray(D.avisos))D.avisos=D.avisos.filter(a=>!OI_OCULTAS.some(o=>String(a).startsWith(o)))}
 const fmt=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
 const fmt2=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2,minimumFractionDigits:2});
@@ -1297,7 +1297,7 @@ function histograma(){
 }
 
 // ---------- Projeções feitas no site (admin) ----------
-const ADMIN=D.modo!=='leitura';
+const ADMIN=D.modo!=='leitura'&&D.modo!=='alexsander'&&D.visao_fixa!=='alex_gerada'; // perfil leitura e versão do Alexsander nunca são admin
 const STORE=window.__painelStore||{
   local:true,
   load:async()=>{try{return JSON.parse(localStorage.getItem('painelProjecoes')||'[]')}catch(e){return []}},
@@ -1440,7 +1440,7 @@ async function alexGerar(){const st=window.__alexStore;if(!st)return;
     const custo=[...g.values()].filter(o=>Math.abs(o.VALOR)>0.005).map(o=>({OI:o.OI,MES:o.MES,WBS:o.WBS,TIPO:o.TIPO,ORIGEM:o._o||'Premissa da diretoria',RATEIO:o.RATEIO,VALOR:o.VALOR}));
     aplicaEV();const X=Object.assign({},D,{custo,resumo:D.resumo,hh:D.hh,comp:COMP1,receita:REC0,receita_ev:[],custo_ev:[],ev_on:false,avisos:[],diverg:[],rub:[],visao_fixa:'alex_gerada',modo:'alexsander',
       evol:D.resumo.filter(r=>r.OI!=='CONSOLIDADO').map(r=>({OI:r.OI,MARGEM_EAC:r.MARGEM_EAC,MARGEM_PROVAVEL:r.MARGEM_PROVAVEL,MARGEM_PESSIMISTA:r.MARGEM_PESSIMISTA,MARGEM_OTIMISTA:r.MARGEM_OTIMISTA,MARGEM_META:r.MARGEM_META,REF:D.ref}))});
-    ['hv','grade','hv_meses','cfg0','lanc','nd_base','alex','cfg_site','cfg_info','proj_manual','comp0'].forEach(k=>delete X[k]);
+    ['hv','grade','hv_meses','cfg0','lanc','nd_base','alex','cfg_site','cfg_info','proj_manual','comp0','__alexB','__fimP'].forEach(k=>delete X[k]);
     const {error}=await st.save(D.ref,JSON.parse(JSON.stringify(X)));
     alert(error?'Não gravou: '+(error.message||error):'Visão Alexsander de '+mesLbl(D.ref)+' gravada. O login dele já vê esta versão.')}
   catch(e){alert('Erro ao gerar: '+e.message)}finally{ALEX_ON=on0;EV=ev0;b.disabled=false;b.textContent='Gerar visão Alexsander';render()}}
