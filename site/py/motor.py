@@ -561,11 +561,13 @@ _cc['N'] = _cc.N.replace(_alias)
 _pvd = pd.DataFrame(_pvh, columns=['NOME', 'OI_V', 'EQUIPE', 'FUNCAO', 'MES', 'Q'])
 _pvd = _pvd[~_pvd.NOME.astype(str).str.upper().str.contains('A DEFINIR|EM ANDAMENTO|CANCELAD|^NAN$', regex=True)]
 _pvd['N'] = _pvd.NOME.map(_nm)
-_rx = ex[(pd.to_numeric(ex['HH RATEADO'], errors='coerce').fillna(0) > 0) & ex['NOME PESSOA'].notna()].copy()
+# soma TODOS os lançamentos da pessoa no mês (estorno/reclassificação entre contas se anula) e só depois descarta o que ficou <= 0
+_rx = ex[(pd.to_numeric(ex['HH RATEADO'], errors='coerce').fillna(0) != 0) & ex['NOME PESSOA'].notna()].copy()
 hist_real = pd.DataFrame(columns=['OI', 'EQUIPE', 'FUNCAO', 'MES', 'FTE'])
 if len(_rx):
     _rx['N'] = _rx['NOME PESSOA'].map(_nm).replace(_alias)
     _rx = _rx.groupby(['N', 'MES', 'COLETOR'], as_index=False)['HH RATEADO'].sum()
+    _rx = _rx[_rx['HH RATEADO'] > 0.005]
     _mes_v = _pvd.sort_values('Q').drop_duplicates(['N', 'MES'], keep='last')[['N', 'MES', 'EQUIPE', 'FUNCAO']]
     _ult_v = _pvd.sort_values('MES').drop_duplicates('N', keep='last')[['N', 'EQUIPE', 'FUNCAO']]
     _rx = _rx.merge(_mes_v, on=['N', 'MES'], how='left')
@@ -575,6 +577,7 @@ if len(_rx):
     _est = set(fte[fte.REGIME == 'ESTAG'].NOME.map(_nm))
     _rx = _rx.merge(cal[['MES', 'HH_NORMAL', 'HH_ESTAG']], on='MES', how='left')
     _rx['FTE'] = _rx['HH RATEADO'] / np.where(_rx.N.isin(_est), _rx.HH_ESTAG, _rx.HH_NORMAL)
+    _rx['FTE'] = _rx.FTE.clip(upper=1)  # 1 pessoa conta no máximo 1 vez por mês e obra (2 NFs no mês = PLR)
     hist_real = _rx.rename(columns={'COLETOR': 'OI'}).groupby(['OI', 'EQUIPE', 'FUNCAO', 'MES'], as_index=False).FTE.sum()
     hist_real = hist_real[hist_real.FTE > 0.005]
 _m = _cc.merge(_hv, on=['N', 'MES'], how='left')
@@ -832,6 +835,53 @@ cfg0 = dict(
     softwares=[dict(N=r.SOFTWARE, MOD=r.MODELO, PL=_num(r.PRECO_LISTA), MO=r.MOEDA, CB=_num(r.CAMBIO) or 1, V=_num(r.PRECO_MES_RS) or 0, OBS=None if pd.isna(r.OBS) else r.OBS)
                for r in pd.read_excel(x, 'TI_PRECOS').itertuples()],
     itens=[], rubricas={})
+# Visão Alexsander (diretoria, 02/12/2026): base dos PJs no incorrido (p/ encargos de CLT) e créditos PIS/COFINS de PJ, por OI/mês,
+# e a chave do incorrido do compartilhado (ND oficial do mês; sem ND, HH real do mês) para levar a parte do OI_SH às obras.
+_ncc = ex['NOME CONTA CONTÁBIL'].astype(str).str.upper() if 'NOME CONTA CONTÁBIL' in ex else pd.Series('', index=ex.index)
+# PJ = fornecedor 'PJ-xxx' (inclui as NFs de PJ lançadas na conta de salários em jan-mar/26)
+_pjm = (ex.ND == '') & ex.WBS.astype(str).str.startswith('01.01.01') & ex.FORNECEDOR.astype(str).str.upper().str.startswith('PJ-')
+_crm = (ex.ND == '') & (ex.WBS.astype(str) == '01.04.02.02') & ex.FORNECEDOR.astype(str).str.upper().str.startswith('PJ-')
+alex_pj = ex[_pjm].groupby(['COLETOR', 'MES'], as_index=False).VALOR.sum().rename(columns={'COLETOR': 'OI'})
+alex_cr = ex[_crm].groupby(['COLETOR', 'MES'], as_index=False).VALOR.sum().rename(columns={'COLETOR': 'OI'})
+_kn = ex[(ex.COLETOR != OI_SH) & ex.ND.isin(nds_rateio)].groupby(['COLETOR', 'MES'], as_index=False).VALOR.sum().rename(columns={'COLETOR': 'OI'})
+_kn = _kn[_kn.VALOR > 0].copy(); _kn['PCT'] = _kn.VALOR / _kn.groupby('MES').VALOR.transform('sum')
+alex_pjp = pf[pf.REGIME == 'PJ'].groupby(['OI', 'MES'], as_index=False).SAL.sum().rename(columns={'SAL': 'VALOR'})
+alex_enc = [dict(W=str(r.WBS), CLT=float(r.PCT_CLT or 0), PJ=float(r.PCT_PJ or 0)) for r in enc.itertuples() if pd.notna(r.WBS)]
+_kh = hh_real[(hh_real.OI != OI_SH) & (hh_real.HH > 0)].copy(); _kh['PCT'] = _kh.HH / _kh.groupby('MES').HH.transform('sum')
+alex_key = pd.concat([_kn[['OI', 'MES', 'PCT']], _kh[~_kh.MES.isin(set(_kn.MES))][['OI', 'MES', 'PCT']]], ignore_index=True)
+# Histograma META (orçamento) para o comparativo Meta × Histograma × Incorrido, com o de-para de funções (abas opcionais da BASE)
+hist_meta = pd.DataFrame(columns=['OI', 'EQUIPE', 'FUNCAO', 'MES', 'FTE']); func_cmp = {}
+# Regra (Matheus 02/12): a meta é por disciplina x função. "Projetista" da disciplina Civil é projetista da equipe CIVIL;
+# a meta de cada disciplina x família (Projetista, Engenheiro...) é distribuída entre as senioridades previstas no histograma
+# daquela equipe/OI, na proporção das pessoas-mês do histograma. Sem ninguém da família no histograma: fica com o nome do de-para.
+if 'HIST_META' in x.sheet_names and 'DE_PARA_FUNCAO' in x.sheet_names:
+    _dp = pd.read_excel(x, 'DE_PARA_FUNCAO')
+    _dp['ORIGEM'] = _dp.ORIGEM.astype(str).str.upper().str.strip()
+    _fam_m, _nome_m, _fam_h, _disc = {}, {}, {}, {}
+    for r in _dp.itertuples():
+        f = str(r.FUNCAO).strip(); c = '' if pd.isna(r.FUNCAO_COMPARATIVO) else str(r.FUNCAO_COMPARATIVO).strip()
+        fam = '' if 'FAMILIA' not in _dp or pd.isna(r.FAMILIA) else str(r.FAMILIA).strip()
+        if r.ORIGEM == 'META': _fam_m[f] = fam or c; _nome_m[f] = c or f
+        elif r.ORIGEM == 'HISTOGRAMA': _fam_h[f] = fam or c
+        elif r.ORIGEM == 'DISCIPLINA': _disc[f] = [q.strip() for q in c.split(';') if q.strip()]
+    _hm = pd.read_excel(x, 'HIST_META').dropna(subset=['OI', 'MES', 'FUNCAO_META'])
+    _hm['MES'] = pd.to_datetime(_hm.MES.astype(str).str[:7] + '-01')
+    _hm['FM'] = _hm.FUNCAO_META.astype(str).str.strip()
+    _hm['FAM'] = _hm.FM.map(lambda f: _fam_m.get(f, f))
+    _hm['EQS'] = _hm.DISCIPLINA_META.astype(str).str.strip().map(lambda d: tuple(_disc.get(d, [])))
+    _w = hist_tela.copy(); _w['FAM'] = _w.FUNCAO.astype(str).str.strip().map(lambda f: _fam_h.get(f, f))
+    _w = _w.groupby(['OI', 'EQUIPE', 'FAM', 'FUNCAO'], as_index=False).FTE.sum()
+    _out = []
+    for (o, eqs, fam, fm), g in _hm.groupby(['OI', 'EQS', 'FAM', 'FM']):
+        ww = _w[(_w.OI == o) & _w.EQUIPE.isin(eqs) & (_w.FAM == fam)]
+        if ww.FTE.sum() > 0:
+            for q in ww.itertuples():
+                _out.append(g.assign(EQUIPE=q.EQUIPE, FUNCAO=q.FUNCAO, FTE=g.PESSOAS * q.FTE / ww.FTE.sum()))
+        else:
+            _out.append(g.assign(EQUIPE=eqs[0] if eqs else 'SEM EQUIPE', FUNCAO=_nome_m.get(fm, fm), FTE=g.PESSOAS))
+    if _out:
+        hist_meta = pd.concat(_out).groupby(['OI', 'EQUIPE', 'FUNCAO', 'MES'], as_index=False).FTE.sum()
+        hist_meta = hist_meta[hist_meta.FTE.abs() > 0.0005]
 def _limpa(o):
     if isinstance(o, dict): return {k: _limpa(v) for k, v in o.items()}
     if isinstance(o, list): return [_limpa(v) for v in o]
@@ -847,7 +897,9 @@ data = dict(n_idx=NIDX, ref=f'{REF:%Y-%m}', gerado=dt.datetime.now().strftime('%
             cenarios=j(cen.reset_index()), faixas=j(faixas), comp=j(comp), avisos=avisos, rateio=j(rcomp), rub=j(rub), hist=j(hist_tela), hist_real=j(hist_real), evol=json.loads(evol.replace({np.nan: None}).to_json(orient='records')),
             receita_ev=j(rec_ev.assign(STATUS='PROJ')), diverg=j(diverg), custo_ev=j(custo_ev),
             ev_on=str(P.get('INCLUIR_EVENTUAL', 'NAO')).upper() in ('SIM', 'S', 'YES'),
-            hv=hv, grade=grade, hv_meses=_mm, cfg0=cfg0, nd_base=nd_base, lanc=lanc)
+            hv=hv, grade=grade, hv_meses=_mm, cfg0=cfg0, nd_base=nd_base, lanc=lanc,
+            alex=dict(pj=j(alex_pj), cred=j(alex_cr), key=j(alex_key), pj_proj=j(alex_pjp), enc=_limpa(alex_enc)),
+            hist_meta=j(hist_meta), func_cmp=func_cmp)
 tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'painel_template.html'), encoding='utf-8').read()
 out_h = os.path.join(OUTDIR, f'PAINEL_ENGENHARIA_{REF:%Y%m}.html')
 open(out_h, 'w', encoding='utf-8').write(tpl.replace('/*__DATA__*/null', json.dumps(data, ensure_ascii=False)))

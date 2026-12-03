@@ -54,16 +54,21 @@ async function abrirPainel(){
   if(carregando)return;carregando=true;
   const {data:{session}}=await sb.auth.getSession();if(!session){carregando=false;return tela('login')}
   $('f').hidden=false;$('vLogin').hidden=true;msg('Carregando o painel…',true);
-  const [{data:per},{data:rows,error}]=await Promise.all([sb.rpc('painel_perfil'),sb.from('painel_dados').select('ref,perfil,dados').like('ref','2%').order('ref',{ascending:false}).limit(2)]);
+  // cada perfil lê só a sua versão do fechamento mais recente (admin, leitura ou alexsander)
+  const {data:per}=await sb.rpc('painel_perfil');
+  const {data:rows,error}=per?await sb.from('painel_dados').select('ref,perfil,dados').like('ref','2%').eq('perfil',per).order('ref',{ascending:false}).limit(1):{data:null,error:null};
   if(per==='admin'&&(sessionStorage.getItem('pe_carga')||(!error&&rows&&!rows.length))){carregando=false;return tela('carga')}
   if(error||!per||!rows||!rows.length){carregando=false;$('vLogin').hidden=false;
     msg(per?'Nenhum fechamento publicado ainda.':'Seu e-mail não tem acesso a este painel. Fale com o Matheus (Custos).');await sb.auth.signOut();return}
   const ref=rows[0].ref,row=rows.find(r=>r.ref===ref&&r.perfil===per)||rows.find(r=>r.ref===ref);
-  const {data:pm}=await sb.from('painel_projecoes').select('oi,wbs,metodo,valor,n,ini,fim,obs,atualizado_por,atualizado_em');
-  row.dados.proj_manual=pm||[];
+  // a versão do Alexsander já vem calculada (projeções embutidas); ele não lê painel_projecoes (bloqueado também no banco, SQL 005)
+  if(row.perfil!=='alexsander'){const {data:pm}=await sb.from('painel_projecoes').select('oi,wbs,metodo,valor,n,ini,fim,obs,atualizado_por,atualizado_em');
+  row.dados.proj_manual=pm||[]}else row.dados.proj_manual=[];
   if(row.perfil==='admin'){ // premissas, tabelas e itens das projeções (uma linha só, ref 0-CONFIG)
     const {data:cf}=await sb.from('painel_dados').select('dados').eq('ref','0-CONFIG').eq('perfil','admin').maybeSingle();
     if(cf&&cf.dados&&cf.dados.cfg){row.dados.cfg_site=cf.dados.cfg;row.dados.cfg_info={em:cf.dados.em,por:cf.dados.por}}
+    // Visão Alexsander (diretoria, 02/12/2026): versão calculada no site e gravada à parte; o perfil 'alexsander' só lê essa linha (RLS)
+    window.__alexStore={save:async(ref,dados)=>{const {error}=await sb.from('painel_dados').upsert({ref,perfil:'alexsander',dados},{onConflict:'ref,perfil'});return {error}}};
     window.__cfgStore={save:async c=>{const em=new Date().toISOString(),por=session.user.email.split('@')[0];
       const {error}=await sb.from('painel_dados').upsert({ref:'0-CONFIG',perfil:'admin',dados:{cfg:c,em,por}},{onConflict:'ref,perfil'});return {error,em,por}}}}
   window.__painelStore={load:async()=>{const {data}=await sb.from('painel_projecoes').select('*');return data||[]},
@@ -71,7 +76,7 @@ async function abrirPainel(){
     del:async(oi,wbs)=>{const {error}=await sb.from('painel_projecoes').delete().eq('oi',oi).eq('wbs',wbs);return {error}}};
   let h=await (await fetch('painel.html',{cache:'no-cache'})).text();
   h=h.replace('/*__DATA__*/null',JSON.stringify(row.dados).replace(/<\/script/gi,'<\\/script'));
-  if(row.perfil!=='admin')h=h.replace('</head>','<style>#tabA,#tabP,#pgAvisos{display:none!important}</style></head>');
+  if(row.perfil!=='admin')h=h.replace('</head>','<style>#tabA,#tabP,#tabC,#pgAvisos,#alexGen{display:none!important}</style></head>');
   const email=session.user.email;
   document.open();document.write(h);document.close();
   const hd=document.querySelector('header');
