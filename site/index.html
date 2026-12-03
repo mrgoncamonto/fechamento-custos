@@ -68,7 +68,7 @@ async function abrirPainel(){
     const {data:cf}=await sb.from('painel_dados').select('dados').eq('ref','0-CONFIG').eq('perfil','admin').maybeSingle();
     if(cf&&cf.dados&&cf.dados.cfg){row.dados.cfg_site=cf.dados.cfg;row.dados.cfg_info={em:cf.dados.em,por:cf.dados.por}}
     // Visão Alexsander (diretoria, 02/12/2026): versão calculada no site e gravada à parte; o perfil 'alexsander' só lê essa linha (RLS)
-    window.__alexStore={save:async(ref,dados)=>{const {error}=await sb.from('painel_dados').upsert({ref,perfil:'alexsander',dados},{onConflict:'ref,perfil'});return {error}}};
+    window.__alexStore={save:async(ref,dados,perfil)=>{const {error}=await sb.from('painel_dados').upsert({ref,perfil:perfil==='leitura'?'leitura':'alexsander',dados},{onConflict:'ref,perfil'});return {error}}};
     window.__cfgStore={save:async c=>{const em=new Date().toISOString(),por=session.user.email.split('@')[0];
       const {error}=await sb.from('painel_dados').upsert({ref:'0-CONFIG',perfil:'admin',dados:{cfg:c,em,por}},{onConflict:'ref,perfil'});return {error,em,por}}}}
   window.__painelStore={load:async()=>{const {data}=await sb.from('painel_projecoes').select('*');return data||[]},
