@@ -161,7 +161,7 @@ table.acp .c0{min-width:96px}table.acp .c1{min-width:260px;max-width:340px;overf
 .radar-wrap thead th.fz{z-index:4;background:var(--acph)}
 .radar-wrap .fzl{box-shadow:inset -1px 0 0 var(--rule),8px 0 10px -8px rgba(0,0,0,.25)}
 table.acp tbody tr{background:var(--panel)}
-table.acp th.mp{background:var(--acph);opacity:.75}table.acp td.mp{background:var(--acpf)}
+table.acp th.mp{background:color-mix(in srgb,var(--acph) 70%,var(--panel));color:var(--text2)}table.acp td.mp{background:var(--acpf)}
 table.acp tr.hh td{font-weight:700}
 table.acp tr.mg{background:var(--acpm)}table.acp tr.mg td{color:var(--acpt)!important;font-weight:700;background:var(--acpm)}
 table.acp tr.rg{background:var(--acp2)}table.acp tr.rg td{color:var(--acpt)!important;font-weight:700;background:var(--acp2)}
@@ -245,7 +245,7 @@ th .ii,tr.mae .ii{border-color:currentColor;color:inherit;opacity:.75}
 tr.fora-cons td{opacity:.45}
 
 /* ---- lançamentos (clique no valor) e NDs ---- */
-td.lk{cursor:pointer}td.lk:hover{outline:1px solid var(--brand1);outline-offset:-1px;background:color-mix(in srgb,var(--brand1) 8%,transparent)}
+td.lk{cursor:pointer}td.lk:hover{outline:1px solid var(--brand1);outline-offset:-1px;background-image:linear-gradient(color-mix(in srgb,var(--brand1) 8%,transparent),color-mix(in srgb,var(--brand1) 8%,transparent))}
 dialog#dlgLanc{border:1px solid var(--rule);border-radius:8px;padding:0;background:var(--panel);color:var(--text);width:min(980px,96vw);max-height:90vh}
 dialog#dlgLanc::backdrop{background:rgba(0,0,0,.35)}
 .lh{display:flex;gap:10px;align-items:flex-start;padding:14px 16px 8px;border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(--panel)}.lh b{font-size:14px}.lh .sub{font-size:12px;color:var(--text2)}.lh .x{margin-left:auto}
@@ -321,7 +321,8 @@ table{font-size:13px}
 th,td{border-bottom:1px solid var(--grid)}
 th{background:var(--panel);text-transform:none;letter-spacing:0;font-size:12px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--rule)}
 tbody tr{transition:background-color .15s}
-tbody tr:hover td{background-color:color-mix(in srgb,var(--fill2) 60%,transparent)}
+tbody tr:hover td:where(:not(.fz)){background-color:color-mix(in srgb,var(--fill2) 60%,transparent)}
+:where(tbody tr:hover) td.fz{background-image:linear-gradient(color-mix(in srgb,var(--fill2) 60%,transparent),color-mix(in srgb,var(--fill2) 60%,transparent))}
 tr.tot td{border-top:1px solid var(--rule)}tr.tot.topo td{border-bottom:1px solid var(--rule);font-weight:700}
 /* ACP (Radar, Histograma): mesmas cores, cantos arredondados, sem grade */
 .radar-wrap,.calbox{border:none;border-radius:var(--rs);box-shadow:inset 0 0 0 1px var(--grid)}
@@ -694,6 +695,11 @@ const usa=c=>sel().includes(c.OI)&&!(SEL==='CONSOLIDADO'&&(consTodas()?c.RATEIO:
 function hhUsa(os){os=os||sel();const parc=SEL==='CONSOLIDADO'&&!consTodas()&&os.includes(D.oi_sh);const L=D.hh.filter(x=>os.includes(x.OI));if(!parc)return L;
   const tot={},mk={};D.hh.forEach(x=>{if(x.OI===D.oi_sh)return;const k=x.TIPO+'|'+x.MES;tot[k]=(tot[k]||0)+(+x.HH||0);if(os.includes(x.OI))mk[k]=(mk[k]||0)+(+x.HH||0)});
   return L.map(x=>{if(x.OI!==D.oi_sh)return x;const k=x.TIPO+'|'+x.MES,f=tot[k]?(mk[k]||0)/tot[k]:0;return {...x,HH:(+x.HH||0)*f,VALOR:(+x.VALOR||0)*f,HH_HISTOGRAMA:x.HH_HISTOGRAMA==null?null:x.HH_HISTOGRAMA*f}})}
+// Histograma no Consolidado parcial (Matheus 03/12, até a revisão dos histogramas do 06/07 e UFN-III): o 1053E entra na proporção das obras marcadas,
+// como no HH: previsto pela parte das obras no HH do histograma do mês; incorrido pela parte no HH incorrido do mês
+function histUsa(arr,real){const os=sel();const L=(arr||[]).filter(x=>os.includes(x.OI));if(!(SEL==='CONSOLIDADO'&&!consTodas()&&os.includes(D.oi_sh)))return L;
+  const tot={},mk={};D.hh.forEach(x=>{if(x.OI===D.oi_sh)return;const v=real?(x.TIPO==='REAL'?+x.HH||0:0):(+x.HH_HISTOGRAMA||0);tot[x.MES]=(tot[x.MES]||0)+v;if(os.includes(x.OI))mk[x.MES]=(mk[x.MES]||0)+v});
+  return L.map(x=>x.OI!==D.oi_sh?x:{...x,FTE:(+x.FTE||0)*(tot[x.MES]?(mk[x.MES]||0)/tot[x.MES]:0)})}
 function consAgreg(os){const rs=D.resumo.filter(r=>os.includes(r.OI));const base=D.resumo.find(r=>r.OI==='CONSOLIDADO')||rs[0]||{};const c={OI:'CONSOLIDADO',PARCIAL:true};
   Object.keys(base).forEach(k=>{if(k==='OI'||/^(MARGEM_|RS_HH_)/.test(k)||['OIS_ORCADAS','AVANCO_REAL','CUSTO_AVANCO','PARCIAL'].includes(k))return;c[k]=rs.reduce((t,r)=>t+(+r[k]||0),0)});
   c.AVANCO_REAL=null;c.CUSTO_AVANCO=null;c.MARGEM_AVANCO=null;
@@ -1212,7 +1218,7 @@ function radar(){
     const vis=visivel(k);const tog=temFilho(k)?(aberto(k)?'o':'c'):'';
     h+=linha('l'+Math.min(lv,4),k,(desc[k]||(k==='PENDENTE'?'WBS pendente de classificação':k))+(k==='01.04.01.01'?ovhLk():''),hhR?I/hhR:null,hhP?Pj/hhP:null,MT[k]??(lv===1&&mg?mg:null),arr,tog,` data-k="${k}" data-lv="${lv}"${vis?'':' hidden'}`)});
   if(mg)h+=`<tr class="l2"><td class="c0"></td><td class="c1">Meta global sem abertura por rubrica</td><td></td><td></td><td>${f0(mg)}</td><td></td><td></td><td></td><td></td>${ms.map(()=>'<td></td>').join('')}</tr>`;
-  const t=document.getElementById('tRadar');t.innerHTML=h+'</tbody>';requestAnimationFrame(()=>congela(t,[0,1,6,7,8]));
+  const t=document.getElementById('tRadar');t.innerHTML=h+'</tbody>';requestAnimationFrame(()=>congela(t,[0,1,4,6,7,8]));
   t.querySelectorAll('td.lk').forEach(td=>td.onclick=()=>{const k=td.parentElement.dataset.k;abreLanc(k,td.dataset.m)});
   t.querySelectorAll('td.tog').forEach(td=>td.onclick=()=>{const k=td.parentElement.dataset.k;RADAR_EXP.set(k,!aberto(k));radar()});
   document.getElementById('radarSub').textContent=`${SEL==='CONSOLIDADO'?(consTodas()?'Consolidado das OIs (sem o rateio interno do '+D.oi_sh+', que se anula)':'Consolidado de '+sel().join(', ')+' (cada obra com a ND que recebe do '+D.oi_sh+')'):SEL} · meses até ${mesLbl(ref)} = incorrido; depois = projetado · valores em R$. Clique no código da rubrica (nível 3) para abrir o detalhe.`;
@@ -1226,7 +1232,7 @@ let HIST_MODO=(()=>{try{return sessionStorage.getItem('painelHistModo')||'eq'}ca
 const fCmp=f=>{f=String(f||'').trim();return (D.func_cmp||{})[f]||f};
 function histFun(box){
   const ois=sel(),fq=v=>!v||Math.abs(v)<0.005?'':(Math.abs(v-Math.round(v))<0.005?String(Math.round(v)):v.toFixed(1).replace('.',','));
-  const P=(D.hist||[]).filter(x=>ois.includes(x.OI)),R=(D.hist_real||[]).filter(x=>ois.includes(x.OI)&&x.MES<=D.ref),Mt=(D.hist_meta||[]).filter(x=>ois.includes(x.OI));
+  const P=histUsa(D.hist),R=histUsa(D.hist_real,true).filter(x=>x.MES<=D.ref),Mt=(D.hist_meta||[]).filter(x=>ois.includes(x.OI));
   const ms=[...new Set([...P,...R,...Mt].map(x=>x.MES))].sort();const iM=Object.fromEntries(ms.map((m,i)=>[m,i]));const N=ms.length;const z=()=>new Array(N).fill(0);
   // equipe (disciplina) -> função; a meta já vem distribuída pelo motor entre as senioridades previstas da equipe
   const E={};const nv=()=>({m:z(),p:z(),r:z(),f:{}});const add=(x,k)=>{const eq=x.EQUIPE||'SEM EQUIPE',f=fCmp(x.FUNCAO);const e=E[eq]||(E[eq]=nv());e[k][iM[x.MES]]+=x.FTE;const o=e.f[f]||(e.f[f]={m:z(),p:z(),r:z()});o[k][iM[x.MES]]+=x.FTE};
@@ -1253,7 +1259,7 @@ function histFun(box){
   return {ms,T};
 }
 function histograma(){
-  const ois=sel();const rows=(D.hist||[]).filter(x=>ois.includes(x.OI));const rr=(D.hist_real||[]).filter(x=>ois.includes(x.OI)&&x.MES<=D.ref);
+  const rows=histUsa(D.hist);const rr=histUsa(D.hist_real,true).filter(x=>x.MES<=D.ref);
   const box=document.getElementById('histBox');
   if(!rows.length&&!rr.length){box.innerHTML='<div class="empty">Sem histograma para esta visão.</div>';document.getElementById('cHistW').style.display='none';return}
   document.getElementById('cHistW').style.display='';
