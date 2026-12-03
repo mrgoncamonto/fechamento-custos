@@ -137,6 +137,8 @@ $('bProc').onclick=async()=>{
   const ref=$('ref').value;if(!/^\d{4}-\d{2}$/.test(ref))return msg('mProc','Escolha o mês.','err');
   const falta=PASTAS.filter(([p,,o])=>/obrigat/.test(o)&&!ARQS[p].length).map(([,t])=>t);
   if(falta.length)return msg('mProc','Faltam arquivos: '+falta.join(', '),'err');
+  const dup=PASTAS.filter(([p])=>['base','regras','pessoas','fechado'].includes(p)&&ARQS[p].length>1).map(([p,t])=>t+' ('+ARQS[p].map(f=>f.name).join(', ')+')');
+  if(dup.length)return msg('mProc','Só pode haver um arquivo de cada: '+dup.join('; ')+'. Apague o antigo (✕) e processe de novo.','err');
   $('bProc').disabled=true;$('cRes').hidden=true;$('log').textContent='';msg('mProc','Processando…','ok');const t0=Date.now();
   try{const py=await python();
     rm(py,'/in');rm(py,'/out');
