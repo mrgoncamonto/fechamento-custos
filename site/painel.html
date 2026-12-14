@@ -936,7 +936,7 @@ function origem(){
 
 function rateio(){
   const card=document.getElementById('cardRat');const R_=D.rateio||[];
-  if(SEL===D.oi_sh){card.hidden=true;return}card.hidden=false;
+  if(SEL===D.oi_sh||!R_.length){card.hidden=true;return}card.hidden=false;
   document.getElementById('ratTtl').textContent='Rateio do '+D.oi_sh+': previsto × incorrido';
   document.getElementById('ratRegra').innerHTML='<b>Regra do rateio do '+D.oi_sh+'</b><ol>'+
     '<li><b>Incorrido:</b> o custo do mês do '+D.oi_sh+' (equipe compartilhada, TI e administrativo do escritório) é zerado por NDs internas, rateado por pessoa-mês: conta-se quem recebeu no mês, cada pessoa na OI da sua vaga no histograma, e cada OI recebe a sua proporção.</li>'+
@@ -1459,11 +1459,16 @@ async function gerarVisao(perfil,silencioso){const st=window.__alexStore;if(!st)
   const on0=ALEX_ON,ev0=EV;try{ALEX_ON=ax;EV=false;aplicaManual();
     const g=new Map();CUS1.forEach(c=>{const k=[c.OI,c.MES,c.WBS,c.TIPO,c.RATEIO?1:0].join('|');let o=g.get(k);if(!o){o={OI:c.OI,MES:c.MES,WBS:c.WBS,TIPO:c.TIPO,RATEIO:!!c.RATEIO,VALOR:0,_o:null,_m:-1};g.set(k,o)}
       o.VALOR+=c.VALOR;const a=String(c.ORIGEM||'').startsWith('Visão Alexsander');if(!a&&Math.abs(c.VALOR)>o._m){o._m=Math.abs(c.VALOR);o._o=c.ORIGEM}});
-    const custo=ax?[...g.values()].filter(o=>Math.abs(o.VALOR)>0.005).map(o=>({OI:o.OI,MES:o.MES,WBS:o.WBS,TIPO:o.TIPO,ORIGEM:o._o||'Premissa da diretoria',RATEIO:o.RATEIO,VALOR:o.VALOR})):CUS1.map(c=>Object.assign({},c));
-    aplicaEV();const X=Object.assign({},D,{custo,resumo:D.resumo,hh:D.hh,comp:COMP1,receita:REC0,receita_ev:[],custo_ev:[],ev_on:false,avisos:[],diverg:[],rub:[],modo:ax?'alexsander':'leitura',cfg_aplicada:new Date().toISOString(),alex_opts:alexOpts(),pct_overhead:CFG?+ENG.pv(CFG).PCT_OVERHEAD||0:(D.pct_overhead!=null?D.pct_overhead:null),
+    // origem neutra para o que só existe na visão dele (sem "premissa"/"Visão Alexsander": nada que permita separar o ajuste do real)
+    const oriAx=o=>o.RATEIO?(o.TIPO==='REAL'?'ND interna (rateio '+SH+')':'Rateio '+SH+' (HH previsto)'):o.WBS.startsWith('01.04.02')?'Impostos sobre a receita':o.WBS.startsWith('01.01.02')?'Encargos':o.WBS==='01.04.01.02'?'% Contingência x receita':o.WBS==='01.04.01.03'?'Aditivos':(o.TIPO==='REAL'?'Extrato':'Memória ACP');
+    const custo=ax?[...g.values()].filter(o=>Math.abs(o.VALOR)>0.005).map(o=>({OI:o.OI,MES:o.MES,WBS:o.WBS,TIPO:o.TIPO,ORIGEM:o._o||oriAx(o),RATEIO:o.RATEIO,VALOR:o.VALOR})):CUS1.map(c=>Object.assign({},c));
+    // memória do projetado: na visão dele só vão os itens cuja soma (OI + origem) bate com o custo mostrado; o resto é número real e não sai do admin
+    let comp=COMP1;if(ax){const sc={},sp={};custo.forEach(c=>{if(c.TIPO==='PROJ'){const k=c.OI+'|'+c.ORIGEM;sc[k]=(sc[k]||0)+c.VALOR}});(COMP1||[]).forEach(c=>{const k=c.OI+'|'+c.ORIGEM;sp[k]=(sp[k]||0)+(+c.VALOR||0)});
+      comp=(COMP1||[]).filter(c=>{const k=c.OI+'|'+c.ORIGEM;return sc[k]!=null&&Math.abs(sc[k]-sp[k])<1})}
+    aplicaEV();const X=Object.assign({},D,{custo,resumo:D.resumo,hh:D.hh,comp,receita:REC0,receita_ev:[],custo_ev:[],ev_on:false,avisos:[],diverg:[],rub:[],modo:ax?'alexsander':'leitura',cfg_aplicada:new Date().toISOString(),alex_opts:alexOpts(),pct_overhead:CFG?+ENG.pv(CFG).PCT_OVERHEAD||0:(D.pct_overhead!=null?D.pct_overhead:null),
       evol:ax?D.resumo.filter(r=>r.OI!=='CONSOLIDADO').map(r=>({OI:r.OI,MARGEM_EAC:r.MARGEM_EAC,MARGEM_PROVAVEL:r.MARGEM_PROVAVEL,MARGEM_PESSIMISTA:r.MARGEM_PESSIMISTA,MARGEM_OTIMISTA:r.MARGEM_OTIMISTA,MARGEM_META:r.MARGEM_META,REF:D.ref})):D.evol});
     if(ax)X.visao_fixa='alex_gerada';else delete X.visao_fixa;
-    ['hv','grade','hv_meses','cfg0','lanc','nd_base','cfg_site','cfg_info','proj_manual','comp0','__alexB','__fimP'].concat(ax?['alex']:[]).forEach(k=>delete X[k]);
+    ['hv','grade','hv_meses','cfg0','lanc','nd_base','cfg_site','cfg_info','proj_manual','comp0','__alexB','__fimP'].concat(ax?['alex','alex_opts','rateio']:[]).forEach(k=>delete X[k]);
     const {error}=await st.save(D.ref,JSON.parse(JSON.stringify(X)),perfil);res={error};if(!silencioso)alert(error?'Não gravou: '+(error.message||error):(ax?'Visão Alexsander':'Versão da diretoria')+' de '+mesLbl(D.ref)+' gravada.')}
   catch(e){res={error:e.message};if(!silencioso)alert('Erro ao gerar: '+e.message)}finally{ALEX_ON=on0;EV=ev0;b.disabled=false;b.textContent=bt;render()}return res}
 // Espelha o que o admin vê para a diretoria (leitura) e para o Alexsander: roda ao clicar Salvar (não no rascunho) e ao abrir o painel depois de um fechamento novo.
