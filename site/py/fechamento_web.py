@@ -47,7 +47,8 @@ def run(ref, I='/in', O='/out', log=print):
         # um mês fechado só é refeito pelo Razão se o Razão já passou do dia de corte das NFs de PJ do mês seguinte
         corte = int(cv.ler_regras(regras).get('corte_pj') or 15)
         fimr = pd.to_datetime(ex['DATA']).max()
-        cobre = {m for m in set(ex.XM) if m > ate or fimr >= (m + pd.DateOffset(months=1)) + pd.Timedelta(days=corte - 1)}
+        inir = pd.to_datetime(ex['DATA']).min().to_period('M').to_timestamp()  # mês antes do início do Razão fica como estava
+        cobre = {m for m in set(ex.XM) if m >= inir and (m > ate or fimr >= (m + pd.DateOffset(months=1)) + pd.Timedelta(days=corte - 1))}
         ex = ex[ex.XM.isin(cobre)]
         velho = tv[~tv.XM.isin(cobre)].drop(columns=['XF'])
         if len(velho): log(f"Meses fora do Razão mantidos do último fechamento: {', '.join(sorted({m.strftime('%m/%Y') for m in velho.XM}))}")
