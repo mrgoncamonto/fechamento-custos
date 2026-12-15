@@ -94,8 +94,12 @@ def ler_regras(caminho):
 
 
 def ler_razao(caminho, log):
-    """Lê o Razão Analítico do RM (blocos 'Conta:' seguidos de lançamentos)."""
-    ws = openpyxl.load_workbook(caminho, read_only=True, data_only=True).active
+    """Lê o Razão Analítico do RM (blocos 'Conta:' seguidos de lançamentos).
+    Aceita também a planilha da Controladoria (aba 'Razão Contábil' com a coluna 'Nome da Origem' na frente)."""
+    wb = openpyxl.load_workbook(caminho, read_only=True, data_only=True)
+    if "Razão Contábil" in wb.sheetnames:
+        return _ler_razao_controladoria(wb["Razão Contábil"], log)
+    ws = wb.active
     linhas, conta, nome = [], None, None
     empresa, cnpj = "", ""
     for r in ws.iter_rows(values_only=True):
@@ -120,6 +124,30 @@ def ler_razao(caminho, log):
     if df.empty:
         raise ValueError("Não encontrei lançamentos no Razão. Confira se é o 'Razão Contábil Analítico' do RM.")
     log(f"Razão: {len(df):,} lançamentos de {df.data.min():%d/%m/%Y} a {df.data.max():%d/%m/%Y}")
+    return df
+
+
+def _ler_razao_controladoria(ws, log):
+    """Mesmo Razão do RM colado numa tabela com 'Nome da Origem' na coluna A (colunas deslocadas 1 à direita);
+    a linha da conta traz o código na coluna C e o nome na E."""
+    linhas, conta, nome = [], None, None
+    for r in ws.iter_rows(max_col=12, values_only=True):
+        r = list(r) + [None] * 12
+        c2 = _txt(r[2])
+        if re.fullmatch(r"\d\.\d\.\d\.\d{2}\.\d{6}", c2):
+            conta, nome = c2, _txt(r[4])
+            continue
+        if isinstance(r[1], (dt.datetime, dt.date)) and conta:
+            deb = float(r[9] or 0)
+            cred = float(r[10] or 0)
+            linhas.append(dict(conta=conta, nome_conta=nome, data=pd.Timestamp(r[1]), partida=r[2],
+                               historico=_txt(r[3]), doc=_txt(r[4]), cc=_txt(r[5]), cc_red=_txt(r[6]),
+                               lote=_txt(r[8]), debito=deb, credito=abs(cred), valor=deb - abs(cred),
+                               empresa="MONTO INDUSTRIAL LTDA", cnpj="29.626.366/0001-52"))
+    df = pd.DataFrame(linhas)
+    if df.empty:
+        raise ValueError("Não encontrei lançamentos na aba 'Razão Contábil'.")
+    log(f"Razão (planilha da Controladoria): {len(df):,} lançamentos de {df.data.min():%d/%m/%Y} a {df.data.max():%d/%m/%Y}")
     return df
 
 
@@ -156,10 +184,38 @@ def ler_fopag(pasta, ccs, meses, log):
     return pd.concat(partes, ignore_index=True)
 
 
+def _ler_radar_tabela(a):
+    """Export tabular do Radar (uma linha por lançamento; aba 'Lancamentos' com Partida, Débito, Crédito...)."""
+    wb = openpyxl.load_workbook(a, read_only=True, data_only=True)
+    ws = wb["Lancamentos"] if "Lancamentos" in wb.sheetnames else wb.worksheets[0]
+    it = ws.iter_rows(values_only=True)
+    cab = [_txt(c) for c in next(it, [])]
+    if not {"Partida", "Débito", "Crédito", "Centro_Custo", "Conta"} <= set(cab):
+        return None
+    i = {c: n for n, c in enumerate(cab)}
+    linhas = []
+    for r in it:
+        if r[i["Partida"]] is None:
+            continue
+        rub = _txt(r[i["Rubrica"]]) + " - " + _txt(r[i.get("Rubrica_Nome", i["Rubrica"])]) if "Rubrica" in i else ""
+        d = r[i["Data"]] if "Data" in i else None
+        deb, cred = float(r[i["Débito"]] or 0), float(r[i["Crédito"]] or 0)
+        linhas.append(dict(rubrica_radar=rub, cc=_txt(r[i["Centro_Custo"]]).split(" - ")[0], conta=_txt(r[i["Conta"]]).split(" ")[0],
+                           origem=_txt(r[i.get("Origem", 0)]), lancamento=r[i["Lançamento"]] if "Lançamento" in i else None,
+                           partida=r[i["Partida"]], doc=_txt(r[i["Documento"]]) if "Documento" in i else "",
+                           data=pd.Timestamp(d) if d else pd.NaT, valor_radar=deb - cred,
+                           historico_radar=_txt(r[i["Histórico"]]) if "Histórico" in i else "", arquivo=os.path.basename(a)))
+    return linhas
+
+
 def ler_radar(arquivos, log):
-    """Lê 'Detalhamento do Radar' (rubrica > empresa > CC > conta > lançamentos)."""
+    """Lê 'Detalhamento do Radar' (rubrica > empresa > CC > conta > lançamentos) ou o export tabular por CC."""
     linhas = []
     for a in arquivos:
+        tab = _ler_radar_tabela(a)
+        if tab is not None:
+            linhas += tab
+            continue
         ws = openpyxl.load_workbook(a, read_only=True, data_only=True).active
         rub = cc = conta = None
         for r in ws.iter_rows(values_only=True):
@@ -555,6 +611,8 @@ def radar_pj_mes(rd, rz, R, log):
     if rd.empty:
         return vazio
     fim = rz.data.max()
+    # o export por CC do Radar escreve o fornecedor como "PJ000378"; o Razão usa "PJ-378"
+    rd = rd.assign(historico_radar=rd.historico_radar.str.replace(r"\bPJ0*(\d{2,})\b", r"PJ-\1", regex=True))
     x = rd[(rd.data > fim) & rd.cc.isin(set(R["cc_proj"])) & rd.historico_radar.str.contains(r"\bNF\b.*\bPJ-\d+", case=False, na=False)]
     if R.get("corte_pj"):
         x = x[x.data.dt.day <= R["corte_pj"]]  # depois do corte é serviço do próprio mês, que ainda não fechou
