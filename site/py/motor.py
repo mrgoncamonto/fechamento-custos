@@ -211,14 +211,25 @@ for aba, idc, org in (('CUSTOS_PREVISTOS', ['OI', 'WBS', 'DESCRICAO', 'ORIGEM'],
         mc_ = [c for c in d.columns if c not in idc]
         fut_ = [c for c in mc_ if pd.to_datetime(c, errors='coerce') is not pd.NaT and pd.to_datetime(c) > REF]
         for _, f in d.iterrows():
-            m_ = med.get((f.OI, f.FORNECEDOR), 0.0); pv = pd.to_numeric(f[fut_], errors='coerce').fillna(0).sum()
+            # linha de pedido (PEDIDO preenchido): faturado = MEDIDO_ATE_REF do relatório de pedidos; sem pedido: medido pelo extrato
+            m_ = float(f.MEDIDO_ATE_REF) if pd.notna(f.PEDIDO) and pd.notna(f.MEDIDO_ATE_REF) else med.get((f.OI, f.FORNECEDOR), 0.0)
+            pv = pd.to_numeric(f[fut_], errors='coerce').fillna(0).sum()
             if pd.notna(f.VALOR_CONTRATADO) and abs(f.VALOR_CONTRATADO - m_ - pv) > 1:
                 avisos.append(f"MF {f.OI} {f.FORNECEDOR} {'' if pd.isna(f.PEDIDO) else f.PEDIDO}: contratado {f.VALOR_CONTRATADO:,.0f} − medido {m_:,.0f} − previsto {pv:,.0f} = saldo {f.VALOR_CONTRATADO - m_ - pv:,.0f}.")
     if len(d):
-        l = wide_to_long(d, idc); l = l[l.MES > REF]
+        l = wide_to_long(d.assign(_i=d.index), idc + ['_i']) if aba == 'FORNECEDORES' else wide_to_long(d, idc)
+        l = l[l.MES > REF]
         l['ORIGEM'] = org or 'Custos previstos'
         if len(l):
-            l['ITEM'] = (l.FORNECEDOR.astype(str) + ('' if 'PEDIDO' not in l else ' ' + l.PEDIDO.fillna('').astype(str))) if 'FORNECEDOR' in l else l.DESCRICAO.astype(str)
+            if 'FORNECEDOR' in l:
+                # pedido: fornecedor, nº, total do pedido, já faturado e a faturar (o que está previsto nos meses futuros)
+                _fut = pd.to_numeric(d[fut_].stack(), errors='coerce').groupby(level=0).sum() if fut_ else pd.Series(dtype=float)
+                _rot = {i: (f"{r.FORNECEDOR} · pedido {int(r.PEDIDO) if isinstance(r.PEDIDO, float) else r.PEDIDO} · total R$ {float(r.VALOR_CONTRATADO):,.0f}"
+                            f" · faturado R$ {float(r.MEDIDO_ATE_REF or 0):,.0f} · a faturar R$ {float(_fut.get(i, 0)):,.0f}".replace(',', '.'))
+                        if pd.notna(r.PEDIDO) and pd.notna(r.VALOR_CONTRATADO) else str(r.FORNECEDOR) for i, r in d.iterrows()}
+                l['ITEM'] = l['_i'].map(_rot) if '_i' in l else l.FORNECEDOR.astype(str)
+            else:
+                l['ITEM'] = l.DESCRICAO.astype(str)
             proj.append(l[['OI', 'MES', 'WBS', 'VALOR', 'ORIGEM', 'ITEM']])
 
 # TI (OI compartilhado): licenças por pessoa-mês, hardware por vaga nova, nuvem fixa por mês (aba TI_PREMISSAS)
