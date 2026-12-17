@@ -735,8 +735,12 @@ function alexIndices(){D.hh=HH0;D.evol=EVOL0;if(!ALEX_ON||D.visao_fixa==='alex_g
     n.CUSTO_INDICE_HH=n.CUSTO_EAC+(n.AJUSTE_INDICE_HH||0);n.MARGEM_INDICE_HH=n.RECEITA_EAC?(n.RECEITA_EAC-n.CUSTO_INDICE_HH)/n.RECEITA_EAC:null;return n});
   const c=D.resumo.find(r=>r.OI==='CONSOLIDADO');if(c){const hs=D.hh;let v=0,h=0,vp=0,hp=0;hs.forEach(x=>{if(x.TIPO==='REAL'&&ult.includes(x.MES)){v+=+x.VALOR||0;h+=+x.HH||0}if(x.TIPO==='PROJ'){vp+=+x.VALOR||0;hp+=+x.HH||0}});
     c.RS_HH_REAL_ULT=h?v/h:null;c.RS_HH_PROJ=hp?vp/hp:null;c.AJUSTE_INDICE_HH=ajT;c.CUSTO_INDICE_HH=c.CUSTO_EAC+ajT;c.MARGEM_INDICE_HH=c.RECEITA_EAC?(c.RECEITA_EAC-c.CUSTO_INDICE_HH)/c.RECEITA_EAC:null}
-  if(Array.isArray(EVOL0))D.evol=EVOL0.map(e=>{if(e.REF!==D.ref)return e;const r=D.resumo.find(x=>x.OI===e.OI);return r?Object.assign({},e,{MARGEM_EAC:r.MARGEM_EAC,MARGEM_PROVAVEL:r.MARGEM_PROVAVEL,MARGEM_PESSIMISTA:r.MARGEM_PESSIMISTA,MARGEM_OTIMISTA:r.MARGEM_OTIMISTA}):e});
+  D.evol=alexEvol();
 }
+// Evolução na Visão Alexsander (Matheus 17/12): os meses anteriores vêm das versões dele já gravadas (perfil alexsander), nunca da diretoria;
+// mês sem versão Alexsander gravada fica fora do gráfico. O mês atual vem do resumo já com os ajustes dele.
+function alexEvol(){const K=['MARGEM_EAC','MARGEM_PROVAVEL','MARGEM_PESSIMISTA','MARGEM_OTIMISTA','MARGEM_META'];
+  return (D.alex_hist||[]).filter(e=>e.REF<D.ref).concat(D.resumo.map(r=>{const o={OI:r.OI,REF:D.ref};K.forEach(k=>o[k]=r[k]==null?null:r[k]);return o}))}
 const res=()=>SEL==='CONSOLIDADO'&&!consTodas()?consAgreg(sel()):D.resumo.find(r=>r.OI===SEL);
 
 function hhLin(r){const f=v=>v?'R$ '+fmt2.format(v):'–';
@@ -1466,9 +1470,9 @@ async function gerarVisao(perfil,silencioso){const st=window.__alexStore;if(!st)
     let comp=COMP1;if(ax){const sc={},sp={};custo.forEach(c=>{if(c.TIPO==='PROJ'){const k=c.OI+'|'+c.ORIGEM;sc[k]=(sc[k]||0)+c.VALOR}});(COMP1||[]).forEach(c=>{const k=c.OI+'|'+c.ORIGEM;sp[k]=(sp[k]||0)+(+c.VALOR||0)});
       comp=(COMP1||[]).filter(c=>{const k=c.OI+'|'+c.ORIGEM;return sc[k]!=null&&Math.abs(sc[k]-sp[k])<1})}
     aplicaEV();const X=Object.assign({},D,{custo,resumo:D.resumo,hh:D.hh,comp,receita:REC0,receita_ev:[],custo_ev:[],ev_on:false,avisos:[],diverg:[],rub:[],modo:ax?'alexsander':'leitura',cfg_aplicada:new Date().toISOString(),alex_opts:alexOpts(),pct_overhead:CFG?+ENG.pv(CFG).PCT_OVERHEAD||0:(D.pct_overhead!=null?D.pct_overhead:null),
-      evol:ax?D.resumo.filter(r=>r.OI!=='CONSOLIDADO').map(r=>({OI:r.OI,MARGEM_EAC:r.MARGEM_EAC,MARGEM_PROVAVEL:r.MARGEM_PROVAVEL,MARGEM_PESSIMISTA:r.MARGEM_PESSIMISTA,MARGEM_OTIMISTA:r.MARGEM_OTIMISTA,MARGEM_META:r.MARGEM_META,REF:D.ref})):D.evol});
+      evol:ax?alexEvol():EVOL0});
     if(ax)X.visao_fixa='alex_gerada';else delete X.visao_fixa;
-    ['hv','grade','hv_meses','cfg0','lanc','nd_base','cfg_site','cfg_info','proj_manual','comp0','__alexB','__fimP'].concat(ax?['alex','alex_opts','rateio']:[]).forEach(k=>delete X[k]);
+    ['hv','grade','hv_meses','cfg0','lanc','nd_base','cfg_site','cfg_info','proj_manual','comp0','__alexB','__fimP','alex_hist'].concat(ax?['alex','alex_opts','rateio']:[]).forEach(k=>delete X[k]);
     const {error}=await st.save(D.ref,JSON.parse(JSON.stringify(X)),perfil);res={error};if(!silencioso)alert(error?'Não gravou: '+(error.message||error):(ax?'Visão Alexsander':'Versão da diretoria')+' de '+mesLbl(D.ref)+' gravada.')}
   catch(e){res={error:e.message};if(!silencioso)alert('Erro ao gerar: '+e.message)}finally{ALEX_ON=on0;EV=ev0;b.disabled=false;b.textContent=bt;render()}return res}
 // Espelha o que o admin vê para a diretoria (leitura) e para o Alexsander: roda ao clicar Salvar (não no rascunho) e ao abrir o painel depois de um fechamento novo.

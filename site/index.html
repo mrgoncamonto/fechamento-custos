@@ -68,6 +68,9 @@ async function abrirPainel(){
     const {data:cf}=await sb.from('painel_dados').select('dados').eq('ref','0-CONFIG').eq('perfil','admin').maybeSingle();
     if(cf&&cf.dados&&cf.dados.cfg){row.dados.cfg_site=cf.dados.cfg;row.dados.cfg_info={em:cf.dados.em,por:cf.dados.por}}
     // Visão Alexsander (diretoria, 02/12/2026): versão calculada no site e gravada à parte; o perfil 'alexsander' só lê essa linha (RLS)
+    // histórico da Visão Alexsander (meses anteriores, versões dele gravadas): base da evolução quando a visão dele está ligada
+    const {data:ah}=await sb.from('painel_dados').select('ref,resumo:dados->resumo').eq('perfil','alexsander').like('ref','2%').lt('ref',ref);
+    row.dados.alex_hist=(ah||[]).flatMap(h=>(Array.isArray(h.resumo)?h.resumo:[]).map(r=>({OI:r.OI,REF:h.ref,MARGEM_EAC:r.MARGEM_EAC??null,MARGEM_PROVAVEL:r.MARGEM_PROVAVEL??null,MARGEM_PESSIMISTA:r.MARGEM_PESSIMISTA??null,MARGEM_OTIMISTA:r.MARGEM_OTIMISTA??null,MARGEM_META:r.MARGEM_META??null})));
     window.__alexStore={save:async(ref,dados,perfil)=>{const {error}=await sb.from('painel_dados').upsert({ref,perfil:perfil==='leitura'?'leitura':'alexsander',dados},{onConflict:'ref,perfil'});return {error}}};
     window.__cfgStore={save:async c=>{const em=new Date().toISOString(),por=session.user.email.split('@')[0];
       const {error}=await sb.from('painel_dados').upsert({ref:'0-CONFIG',perfil:'admin',dados:{cfg:c,em,por}},{onConflict:'ref,perfil'});return {error,em,por}}}}
