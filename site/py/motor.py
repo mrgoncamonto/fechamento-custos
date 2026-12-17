@@ -389,6 +389,11 @@ if 'MEDICAO_PLANEJAMENTO' in x.sheet_names and str(P.get('FONTE_RECEITA_FUTURA',
         for _, c in contr[contr.Receita.fillna(0) > 0].iterrows():
             oi, PG = c.OI, float(c.Receita)
             r_oi = rec[rec.OI == oi]; a = avr[avr.OI == oi]; novos = []
+            # As Built fica fora do avanço (Matheus 17/12: receita = medição por avanço x 2 = Projeto Executivo);
+            # entra nos meses próprios do As Built. PG do avanço = contrato - As Built.
+            AB = float(rec_pr[(rec_pr.OI == oi) & (rec_pr.TIPO == 'As Built')].VALOR.sum()) if len(a) else 0.0
+            if AB > 0: PG -= AB
+            PROT = A_PARTE + (('As Built',) if AB > 0 else ())
             for tp in A_PARTE:
                 ap = mp[(mp.OI == oi) & (mp.TIPO == tp)]
                 dif_ap = (ap.ACUM_ANTERIOR.fillna(0) + ap.MES_ATUAL.fillna(0)).sum() - r_oi[(r_oi.MES <= REF) & (r_oi.TIPO == tp)].VALOR.sum()
@@ -396,8 +401,8 @@ if 'MEDICAO_PLANEJAMENTO' in x.sheet_names and str(P.get('FONTE_RECEITA_FUTURA',
                     novos.append({'OI': oi, 'MES': REF, 'TIPO': f'{tp} (ajuste ao medido)', 'VALOR': dif_ap})
             if len(a):
                 pct = float(a.PCT_REAL_ACUM.iloc[-1])
-                real_pg = r_oi[(r_oi.MES <= REF) & ~r_oi.TIPO.isin(A_PARTE)].VALOR.sum()
-                forma = r_oi[(r_oi.MES > REF) & ~r_oi.TIPO.isin(A_PARTE)].groupby('MES').VALOR.sum()
+                real_pg = r_oi[(r_oi.MES <= REF) & ~r_oi.TIPO.isin(PROT)].VALOR.sum()
+                forma = r_oi[(r_oi.MES > REF) & ~r_oi.TIPO.isin(PROT)].groupby('MES').VALOR.sum()
                 prv = av_all[(av_all.OI == oi) & (av_all.MES > REF) & av_all.PCT_PREVISTO_ACUM.notna()].sort_values('MES')
                 usa_prv = len(prv) > 0 and prv.PCT_PREVISTO_ACUM.max() > pct
                 if usa_prv:  # curva prevista: saldo na proporção do avanço previsto de cada mês
@@ -408,16 +413,16 @@ if 'MEDICAO_PLANEJAMENTO' in x.sheet_names and str(P.get('FONTE_RECEITA_FUTURA',
                     s_ = a.set_index('MES').PCT_REAL_ACUM.sort_index()
                     s_ = s_.reindex(pd.date_range(s_.index.min(), REF, freq='MS')).ffill()
                     dlt = s_.diff().fillna(s_.iloc[0])
-                    rec = rec[~((rec.OI == oi) & (rec.MES <= REF) & ~rec.TIPO.isin(A_PARTE))]
+                    rec = rec[~((rec.OI == oi) & (rec.MES <= REF) & ~rec.TIPO.isin(PROT))]
                     novos += [{'OI': oi, 'MES': m_, 'TIPO': 'Contrato (avanço físico do mês)', 'VALOR': v_ * PG} for m_, v_ in dlt.items() if v_]
                     aj = None
                 else:
                     novos.append({'OI': oi, 'MES': REF, 'TIPO': 'Ajuste ao avanço físico', 'VALOR': aj})
-                rec = rec[~((rec.OI == oi) & (rec.MES > REF) & ~rec.TIPO.isin(A_PARTE))]
+                rec = rec[~((rec.OI == oi) & (rec.MES > REF) & ~rec.TIPO.isin(PROT))]
                 if forma.sum() > 0:
                     f_ = (forma / forma.sum() * saldo).rename('VALOR').reset_index().assign(OI=oi, TIPO='Preço global (saldo pelo avanço)')
                     rec = pd.concat([rec, f_], ignore_index=True)
-                avisos.append(f"{oi}: receita pelo avanço físico: {pct:.1%} x preço global R$ {PG:,.0f} = R$ {pct * PG:,.0f}; PR tinha R$ {real_pg:,.0f} " + (f"-> ajuste R$ {aj:,.0f} em {REF:%m/%Y}. " if aj is not None else f"(diferença R$ {pct * PG - real_pg:,.0f}); receita realizada refeita mês a mês pelo avanço do BM. ") +
+                avisos.append((f"{oi}: As Built R$ {AB:,.0f} fora do avanço (entra nos meses do As Built). " if AB > 0 else '') + f"{oi}: receita pelo avanço físico: {pct:.1%} x preço global R$ {PG:,.0f} = R$ {pct * PG:,.0f}; PR tinha R$ {real_pg:,.0f} " + (f"-> ajuste R$ {aj:,.0f} em {REF:%m/%Y}. " if aj is not None else f"(diferença R$ {pct * PG - real_pg:,.0f}); receita realizada refeita mês a mês pelo avanço do BM. ") +
                               f"Saldo R$ {saldo:,.0f} distribuído " + ("pela curva de avanço previsto." if usa_prv else "na forma da medição prevista (falta curva de avanço previsto)."))
             elif oi in ois_pl:
                 rec = rec[~((rec.OI == oi) & ~rec.TIPO.isin(A_PARTE))]; poc_ois.append(oi)
