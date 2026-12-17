@@ -40,6 +40,11 @@ def run(ref, I='/in', O='/out', log=print):
         fx['XM'] = pd.to_datetime(fx['COMPETÊNCIA']).dt.to_period('M').dt.to_timestamp()
         isnd = fx.FONTE.astype(str).str.upper().str.contains('ND INTERNA')
         nd = fx[isnd]; tv = fx[~isnd]
+        if cv.ler_regras(regras).get('refazer_nd') and len(nd):
+            # REGRAS > Parâmetros "Refazer ND interna do fechado" = SIM: NDs gerenciais do último fechamento não são
+            # reaproveitadas; o motor refaz mês a mês o rateio do OI compartilhado pela HH real
+            log(f"ND interna do fechado descartada (R$ {nd.VALOR.sum():,.2f}, {len(nd)} linhas): rateio refeito pela HH real")
+            nd = nd.iloc[0:0]
         ate = tv.XM.max()
         tv = tv.assign(XF=tv.FORNECEDOR.map(hh._t))
         ok = tv['NOME CONTA CONTÁBIL'].astype(str).str.strip().isin(hh.CONTAS_HH)
