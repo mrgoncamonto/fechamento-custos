@@ -70,7 +70,10 @@ _s = _pool[~_pool.MES.isin(_mes_nd)] if str(P.get('RATEIO_REALIZADO_SEM_ND', 'HH
 _r = _s.merge(_k[['OI', 'MES', 'PCT']].rename(columns={'OI': 'DEST'}), on='MES')
 if len(_r):
     _in = _r.assign(OI=_r.DEST, VALOR=_r.VALOR * _r.PCT, ORIGEM='ND gerencial ' + OI_SH + ' (HH real)')[['OI', 'MES', 'WBS', 'VALOR', 'ORIGEM', 'TIPO']]
-    _out = _r.assign(V=-_r.VALOR * _r.PCT).groupby(['MES', 'WBS'], as_index=False).V.sum().rename(columns={'V': 'VALOR'})
+    # saída do OI compartilhado na rubrica de ND interna (pessoal 01.01.* -> 01.02.05.01; demais -> 01.02.05.02),
+    # entrada nas obras rubrica a rubrica (igual à ND interna projetada)
+    _out = _r.assign(V=-_r.VALOR * _r.PCT, WBS=np.where(_r.WBS.astype(str).str.startswith('01.01'), '01.02.05.01', '01.02.05.02'))
+    _out = _out.groupby(['MES', 'WBS'], as_index=False).V.sum().rename(columns={'V': 'VALOR'})
     _out = _out.assign(OI=OI_SH, ORIGEM='ND gerencial ' + OI_SH + ' (saída)', TIPO='REAL')
     real = pd.concat([real, _in, _out], ignore_index=True)
     _ms = ', '.join(sorted({f'{m:%m/%Y}' for m in _r.MES}))
