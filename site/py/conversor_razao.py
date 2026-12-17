@@ -83,14 +83,16 @@ def ler_regras(caminho):
 
     # aba opcional Parâmetros: NF de PJ lançada até o dia de corte = serviço do mês anterior (competência)
     corte_pj = 0
+    refazer_nd = False
     if "Parâmetros" in xl.sheet_names:
         par = dict(zip(aba("Parâmetros").iloc[:, 0].str.strip().str.upper(), aba("Parâmetros").iloc[:, 1].str.strip()))
         corte_pj = int(float(par.get("DIA DE CORTE COMPETÊNCIA PJ", "0") or 0))
+        refazer_nd = str(par.get("REFAZER ND INTERNA DO FECHADO", "")).upper().startswith("S")
 
     return dict(cc_proj=cc_proj, proj_desc=proj_desc, cc_inicio=cc_inicio, conta_regra=conta_regra, wbs_desc=wbs_desc,
                 conta_acp=conta_acp, conta_nome=conta_nome, acp_desc=acp_desc,
                 clt=clt, clt_nome=clt_nome, pj=pj, pj_nome=pj_nome, excecoes=excecoes,
-                fornecedores=fornecedores, excluir_hist=excluir_hist, corte_pj=corte_pj)
+                fornecedores=fornecedores, excluir_hist=excluir_hist, corte_pj=corte_pj, refazer_nd=refazer_nd)
 
 
 def ler_razao(caminho, log):
